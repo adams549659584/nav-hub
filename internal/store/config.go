@@ -1,10 +1,12 @@
 package store
 
+import "encoding/json"
+
 // SiteConfig matches the frontend export/import JSON shape.
 type SiteConfig struct {
-	Categories []Category     `json:"categories"`
-	Shortcuts  []Shortcut     `json:"shortcuts"`
-	Settings   map[string]any `json:"settings"`
+	Categories []Category      `json:"categories"`
+	Shortcuts  []Shortcut      `json:"shortcuts"`
+	Settings   json.RawMessage `json:"settings"`
 }
 
 // Category is a sidebar navigation group.
