@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import * as Icons from 'lucide-react';
 import QuickTooltip from './QuickTooltip';
+import useDialogFocusTrap from '../hooks/useDialogFocusTrap';
 
 /** 悬浮窗尺寸：手机 / 小屏 PC（常见 1366×768） */
 const DEVICES = [
@@ -32,6 +34,22 @@ export default function IframeViewer({
   );
   const [loading, setLoading] = useState(true);
   const [showEmbedHint, setShowEmbedHint] = useState(false);
+  const overlayRef = useRef(null);
+  const closeBtnRef = useRef(null);
+
+  const handleDismiss = useCallback(() => {
+    // Esc / 点遮罩优先最小化（可复用），无最小化回调则关闭
+    if (onMinimize) onMinimize();
+    else onClose?.();
+  }, [onMinimize, onClose]);
+
+  useDialogFocusTrap({
+    isOpen: Boolean(open && url),
+    containerRef: overlayRef,
+    layerRef: overlayRef,
+    onClose: handleDismiss,
+    initialFocusRef: closeBtnRef,
+  });
 
   useEffect(() => {
     if (!open && !keepAlive) return;
@@ -47,22 +65,9 @@ export default function IframeViewer({
     setShowEmbedHint(false);
   }, [sessionKey, url]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        // Esc 优先最小化（可复用），无最小化回调则关闭
-        if (onMinimize) onMinimize();
-        else onClose?.();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose, onMinimize]);
-
   if (!url) return null;
   if (!open && !keepAlive) return null;
+  if (typeof document === 'undefined') return null;
 
   const conf = DEVICES.find((d) => d.id === device) || DEVICES[1];
 
@@ -71,21 +76,41 @@ export default function IframeViewer({
     onDeviceChange?.(id);
   };
 
-  return (
+  return createPortal(
     <div
+      ref={overlayRef}
       className={`iframe-viewer-overlay${open ? '' : ' is-hidden'}`}
       role={open ? 'dialog' : undefined}
       aria-modal={open ? true : undefined}
       aria-label={title || '预览'}
       aria-hidden={!open}
+      inert={!open}
+      tabIndex={open ? -1 : undefined}
       onMouseDown={(e) => {
         if (open && e.target === e.currentTarget) {
-          // 点遮罩 = 最小化（可从托盘恢复）
-          if (onMinimize) onMinimize();
-          else onClose?.();
+          handleDismiss();
         }
       }}
     >
+      {open && (
+        <span
+          tabIndex={0}
+          aria-hidden="true"
+          data-focus-guard="start"
+          style={{
+            position: 'fixed',
+            width: 1,
+            height: 1,
+            padding: 0,
+            margin: -1,
+            overflow: 'hidden',
+            clip: 'rect(0, 0, 0, 0)',
+            whiteSpace: 'nowrap',
+            border: 0,
+          }}
+          onFocus={() => closeBtnRef.current?.focus()}
+        />
+      )}
       <div className="iframe-viewer-stack">
         <div
           className={`iframe-viewer-window glass-card device-${device}`}
@@ -210,6 +235,7 @@ export default function IframeViewer({
             )}
             <QuickTooltip content="关闭" side="right">
               <button
+                ref={closeBtnRef}
                 type="button"
                 className="iframe-tool-btn"
                 onClick={onClose}
@@ -489,6 +515,7 @@ export default function IframeViewer({
         }
 
       `}</style>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import * as Icons from 'lucide-react';
 import { SEARCH_ENGINES } from '../utils/defaultData';
 import { buildCommandSections, looksLikeUrl, normalizeOpenUrl } from '../utils/commandItems';
 import ShortcutListIcon, { NAV_LIST_ITEM_STYLES } from './ShortcutListIcon';
 import SearchEngineIcon from './SearchEngineIcon';
+import ModalDialog from './ModalDialog';
 
 export default function CommandPalette({
   open,
@@ -47,8 +47,6 @@ export default function CommandPalette({
     if (!open) return;
     setQuery('');
     setActiveIndex(0);
-    const t = requestAnimationFrame(() => inputRef.current?.focus());
-    return () => cancelAnimationFrame(t);
   }, [open]);
 
   useEffect(() => {
@@ -130,12 +128,6 @@ export default function CommandPalette({
   };
 
   const onKeyDown = (e) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      onClose?.();
-      return;
-    }
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (!flat.length) return;
@@ -162,22 +154,18 @@ export default function CommandPalette({
 
   let runningIndex = -1;
 
-  return createPortal(
-    <div
-      className="cmd-palette-overlay"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose?.();
-      }}
-      role="presentation"
+  return (
+    <ModalDialog
+      isOpen={open}
+      onClose={onClose}
+      ariaLabel="命令面板"
+      overlayClassName="cmd-palette-overlay"
+      contentClassName="cmd-palette glass-card"
+      overlayClickMode="mousedown"
+      initialFocusRef={inputRef}
+      onContentKeyDown={onKeyDown}
     >
-      <div
-        className="cmd-palette glass-card"
-        role="dialog"
-        aria-modal="true"
-        aria-label="命令面板"
-        onKeyDown={onKeyDown}
-      >
-        <div className="cmd-palette-input-row">
+      <div className="cmd-palette-input-row">
           <Icons.Search size={18} className="cmd-palette-search-icon" />
           <input
             ref={inputRef}
@@ -256,7 +244,6 @@ export default function CommandPalette({
             <kbd>K</kbd> 面板
           </span>
         </div>
-      </div>
 
       <style>{`
         ${NAV_LIST_ITEM_STYLES}
@@ -418,8 +405,7 @@ export default function CommandPalette({
         }
 
       `}</style>
-    </div>,
-    document.body
+    </ModalDialog>
   );
 }
 
