@@ -1,15 +1,28 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import * as Icons from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+  Clapperboard,
+  Image,
+  Images,
+  Link,
+  Maximize2,
+  Palette,
+  Play,
+  Sun,
+  Upload,
+  X,
+} from 'lucide-react';
 import { fetchWallpaperSources, fetchWallpapers } from '../utils/api';
 
 const SOURCE_META = {
-  solid: { desc: '纯色背景', icon: 'Palette' },
-  bing: { desc: '每日精选壁纸', icon: 'Sun' },
-  dynamic: { desc: 'Deepin 动态视频', icon: 'Clapperboard' },
-  wallhaven: { desc: '海量高清壁纸', icon: 'Images' },
-  deepin: { desc: 'Deepin 静态壁纸', icon: 'Image' },
-  custom: { desc: 'URL 或本地文件', icon: 'Link' },
+  solid: { desc: '纯色背景', icon: Palette },
+  bing: { desc: '每日精选壁纸', icon: Sun },
+  dynamic: { desc: 'Deepin 动态视频', icon: Clapperboard },
+  wallhaven: { desc: '海量高清壁纸', icon: Images },
+  deepin: { desc: 'Deepin 静态壁纸', icon: Image },
+  custom: { desc: 'URL 或本地文件', icon: Link },
 };
 
 const FALLBACK_SOURCES = [
@@ -239,15 +252,15 @@ export default function WallpaperLibrary({
             {isMobileViewport && mobileNavMode === 'detail' ? (
               <>
                 {(() => {
-                  const meta = SOURCE_META[source] || { icon: 'Image' };
-                  const SourceIcon = Icons[meta.icon] || Icons.Image;
+                  const meta = SOURCE_META[source] || { icon: Image };
+                  const SourceIcon = meta.icon || Image;
                   return <SourceIcon size={18} className="wp-lib-header-icon" />;
                 })()}
                 <h2 className="wp-lib-title">{activeSourceMeta?.name || '壁纸库'}</h2>
               </>
             ) : (
               <>
-                <Icons.Images size={18} className="wp-lib-header-icon" />
+                <Images size={18} className="wp-lib-header-icon" />
                 <h2 className="wp-lib-title">壁纸库</h2>
               </>
             )}
@@ -266,7 +279,7 @@ export default function WallpaperLibrary({
               title={isMobileViewport && mobileNavMode === 'detail' ? '返回' : '关闭'}
               aria-label={isMobileViewport && mobileNavMode === 'detail' ? '返回来源列表' : '关闭'}
             >
-              <Icons.X size={20} />
+              <X size={20} />
             </button>
           </div>
         </div>
@@ -280,8 +293,8 @@ export default function WallpaperLibrary({
             <aside className={`wp-lib-sidebar${isMobileViewport ? ' is-mobile-menu-list' : ''}`}>
               {isMobileViewport
                 ? sources.map((s) => {
-                    const meta = SOURCE_META[s.id] || { desc: '浏览壁纸', icon: 'Image' };
-                    const SourceIcon = Icons[meta.icon] || Icons.Image;
+                    const meta = SOURCE_META[s.id] || { desc: '浏览壁纸', icon: Image };
+                    const SourceIcon = meta.icon || Image;
                     return (
                       <button
                         key={s.id}
@@ -296,7 +309,7 @@ export default function WallpaperLibrary({
                           <span className="wp-lib-menu-label">{s.name}</span>
                           <span className="wp-lib-menu-desc">{meta.desc}</span>
                         </span>
-                        <Icons.ChevronRight size={16} className="wp-lib-menu-chevron" />
+                        <ChevronRight size={16} className="wp-lib-menu-chevron" />
                       </button>
                     );
                   })
@@ -350,7 +363,7 @@ export default function WallpaperLibrary({
                   </button>
                 </form>
                 <label className="wp-lib-upload glass-btn">
-                  <Icons.Upload size={14} />
+                  <Upload size={14} />
                   选择本地文件
                   <input type="file" accept="image/*,video/*" hidden onChange={handleFile} />
                 </label>
@@ -388,7 +401,7 @@ export default function WallpaperLibrary({
                       >
                         {item.type === 'video' && (
                           <span className="wp-lib-badge">
-                            <Icons.Play size={12} />
+                            <Play size={12} />
                             视频
                           </span>
                         )}
@@ -397,7 +410,7 @@ export default function WallpaperLibrary({
                         </span>
                         {active && (
                           <span className="wp-lib-check">
-                            <Icons.Check size={12} strokeWidth={3} />
+                            <Check size={12} strokeWidth={3} />
                           </span>
                         )}
                         {/* 右下角预览；右上角留给选中勾 */}
@@ -421,7 +434,7 @@ export default function WallpaperLibrary({
                               }
                             }}
                           >
-                            <Icons.Maximize2 size={13} />
+                            <Maximize2 size={13} />
                           </span>
                         )}
                       </button>
@@ -934,7 +947,7 @@ export default function WallpaperLibrary({
             }}
             aria-label="关闭预览"
           >
-            <Icons.X size={20} />
+            <X size={20} />
           </button>
           <div
             className="wp-lib-fullscreen-stage"
