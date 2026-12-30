@@ -1,5 +1,5 @@
 import React from 'react';
-import * as Icons from 'lucide-react';
+import { Layers, X } from 'lucide-react';
 import QuickTooltip from './QuickTooltip';
 import ShortcutListIcon from './ShortcutListIcon';
 
@@ -12,7 +12,7 @@ export default function IframeSessionDock({ sessions = [], onRestore, onClose })
   return (
     <div className="iframe-dock" role="region" aria-label="已最小化的站内预览">
       <div className="iframe-dock-label">
-        <Icons.Layers size={12} />
+        <Layers size={12} />
         <span>站内预览</span>
         {sessions.length > 1 && (
           <span className="iframe-dock-count">{sessions.length}</span>
@@ -49,7 +49,7 @@ export default function IframeSessionDock({ sessions = [], onRestore, onClose })
                   onClick={() => onClose?.(s.key)}
                   aria-label="关闭预览"
                 >
-                  <Icons.X size={12} />
+                  <X size={12} />
                 </button>
               </QuickTooltip>
             </div>

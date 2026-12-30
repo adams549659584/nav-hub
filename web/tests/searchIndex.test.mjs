@@ -12,6 +12,7 @@ import {
   buildShortcutSearchEntry,
   buildShortcutSearchIndex,
   indexedShortcutMatchesQuery,
+  preloadPinyin,
   prepareSearchQuery,
   shortcutMatchesQuery,
   textMatchesQuery,
@@ -34,11 +35,13 @@ before(async () => {
     appType: 'custom',
     logLevel: 'error',
   });
-  const [commandItemsMod, searchBarMod, commandPaletteMod] = await Promise.all([
+  const [matchTextMod, commandItemsMod, searchBarMod, commandPaletteMod] = await Promise.all([
+    vite.ssrLoadModule('/src/utils/matchText.js'),
     vite.ssrLoadModule('/src/utils/commandItems.js'),
     vite.ssrLoadModule('/src/components/SearchBar.jsx'),
     vite.ssrLoadModule('/src/components/CommandPalette.jsx'),
   ]);
+  await Promise.all([preloadPinyin(), matchTextMod.preloadPinyin()]);
   buildCommandSections = commandItemsMod.buildCommandSections;
   SearchBar = searchBarMod.default;
   CommandPalette = commandPaletteMod.default;
