@@ -2,15 +2,13 @@ import React, { useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { login } from '../utils/api';
 import PasswordInput from './PasswordInput';
-import useBackdropClose from '../hooks/useBackdropClose';
+import ModalDialog from './ModalDialog';
 
 export default function LoginModal({ isOpen, onClose, onSuccess }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
-  const backdropProps = useBackdropClose(onClose);
 
   if (!isOpen) return null;
 
@@ -31,20 +29,23 @@ export default function LoginModal({ isOpen, onClose, onSuccess }) {
   };
 
   return (
-    <div className="modal-overlay" {...backdropProps}>
-      <div
-        className="modal-content glass-card login-modal-content"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="modal-header login-modal-header">
-          <div className="login-header-left">
-            <Lock size={18} className="login-header-icon" />
-            <h3>管理员登录</h3>
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      overlayClassName="modal-overlay"
+      contentClassName="modal-content glass-card login-modal-content"
+    >
+      {({ titleId }) => (
+        <>
+          <div className="modal-header login-modal-header">
+            <div className="login-header-left">
+              <Lock size={18} className="login-header-icon" />
+              <h3 id={titleId}>管理员登录</h3>
+            </div>
+            <button type="button" className="modal-close-btn" onClick={onClose} title="关闭" aria-label="关闭">
+              <X size={20} />
+            </button>
           </div>
-          <button type="button" className="modal-close-btn" onClick={onClose} title="关闭" aria-label="关闭">
-            <X size={20} />
-          </button>
-        </div>
 
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="form-group">
@@ -81,7 +82,6 @@ export default function LoginModal({ isOpen, onClose, onSuccess }) {
             </button>
           </div>
         </form>
-      </div>
 
       <style>{`
         .modal-header {
@@ -239,6 +239,8 @@ export default function LoginModal({ isOpen, onClose, onSuccess }) {
 
 
       `}</style>
-    </div>
+        </>
+      )}
+    </ModalDialog>
   );
 }

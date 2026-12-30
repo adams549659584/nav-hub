@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ChevronRight,
   Database,
@@ -18,6 +19,8 @@ import {
 } from 'lucide-react';
 import { DEFAULT_SETTINGS, SEARCH_ENGINES } from '../utils/defaultData';
 import WallpaperLibrary from './WallpaperLibrary';
+import ModalDialog from './ModalDialog';
+import useDialogFocusTrap from '../hooks/useDialogFocusTrap';
 import { changeAdminPassword } from '../utils/api';
 import {
   applyWallpaperSelection,
@@ -33,7 +36,6 @@ import {
 } from '../utils/backup';
 import PasswordInput from './PasswordInput';
 import SearchEngineIcon from './SearchEngineIcon';
-import useBackdropClose from '../hooks/useBackdropClose';
 
 
 const SETTINGS_TABS = [
@@ -126,20 +128,12 @@ export default function SettingsModal({
   const [backupError, setBackupError] = useState('');
   const [backupOk, setBackupOk] = useState('');
   const backupInputRef = useRef(null);
+  const wpPreviewRef = useRef(null);
 
-  useEffect(() => {
-    if (!wpPreviewOpen) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') setWpPreviewOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [wpPreviewOpen]);
-
-  // 壁纸库/全屏预览打开或刚关闭时，忽略遮罩点击，避免误关整个设置或移动端点穿
-  const backdropProps = useBackdropClose(onClose, {
-    shouldIgnore: () =>
-      wpLibOpen || wpPreviewOpen || Date.now() < ignoreSettingsNavUntilRef.current,
+  useDialogFocusTrap({
+    isOpen: isOpen && wpPreviewOpen,
+    containerRef: wpPreviewRef,
+    onClose: () => setWpPreviewOpen(false),
   });
 
   if (!isOpen) return null;
@@ -274,8 +268,19 @@ export default function SettingsModal({
   };
 
   return (
-    <div className="drawer-overlay" {...backdropProps}>
-      <div className="drawer-content glass-card" onClick={(e) => e.stopPropagation()}>
+    <>
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      overlayClassName="drawer-overlay"
+      contentClassName="drawer-content glass-card"
+      // 壁纸库/全屏预览打开或刚关闭时，忽略遮罩点击，避免误关整个设置或移动端点穿
+      shouldIgnoreOverlayClose={() =>
+        wpLibOpen || wpPreviewOpen || Date.now() < ignoreSettingsNavUntilRef.current
+      }
+    >
+      {({ titleId }) => (
+        <>
                 {/* Header */}
         <div className="drawer-header">
           <div className="header-left">
@@ -285,12 +290,12 @@ export default function SettingsModal({
                   const TabIcon = activeTabMeta.icon || Settings;
                   return <TabIcon size={18} className="header-leading-icon" />;
                 })()}
-                <span className="header-title-text">{activeTabMeta.label}</span>
+                <h2 id={titleId} className="header-title-text">{activeTabMeta.label}</h2>
               </>
             ) : (
               <>
                 <Settings size={18} className="header-leading-icon" />
-                <span className="header-title-text">全局设置</span>
+                <h2 id={titleId} className="header-title-text">全局设置</h2>
               </>
             )}
           </div>
@@ -847,89 +852,6 @@ export default function SettingsModal({
           )}
 
         </div>
-      </div>
-
-      
-      {wpPreviewOpen && (
-        <div
-          className="wp-fullscreen-preview"
-          role="dialog"
-          aria-modal="true"
-          aria-label="壁纸全屏预览"
-          onClick={(e) => {
-            // 点黑边只关预览，勿冒泡到 drawer-overlay 把整个设置关掉
-            e.stopPropagation();
-            setWpPreviewOpen(false);
-          }}
-          onMouseDown={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            className="wp-fullscreen-close"
-            onClick={(e) => {
-              e.stopPropagation();
-              setWpPreviewOpen(false);
-            }}
-            aria-label="关闭预览"
-          >
-            <X size={20} />
-          </button>
-          <div
-            className="wp-fullscreen-stage"
-            onClick={(e) => e.stopPropagation()}
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            {wp.type === 'color' || (wp.src || '').startsWith('#') ? (
-              <div
-                className="wp-fullscreen-color"
-                style={{ backgroundColor: wp.src || '#111' }}
-              />
-            ) : wp.type === 'video' && wp.src ? (
-              <video
-                className="wp-fullscreen-media"
-                src={wp.src}
-                autoPlay
-                muted
-                loop
-                playsInline
-                controls
-              />
-            ) : wp.src || wp.thumb ? (
-              <img
-                className="wp-fullscreen-media"
-                src={wp.src || wp.thumb}
-                alt={wp.title || '壁纸预览'}
-              />
-            ) : (
-              <div className="wp-fullscreen-empty">暂无壁纸</div>
-            )}
-          </div>
-        </div>
-      )}
-
-<WallpaperLibrary
-        key={wpLibInstanceKey}
-        isOpen={wpLibOpen}
-        onClose={() => {
-          // 同步写入：必须在 setState 之前，否则点穿会先触发设置「返回」
-          ignoreSettingsNavUntilRef.current = Date.now() + 600;
-          setWpLibOpen(false);
-        }}
-        current={wp}
-        onSelect={(item) => onUpdateSettings(applyWallpaperSelection(settings, item))}
-        onApplyCustom={(url) =>
-          onUpdateSettings(
-            applyWallpaperSelection(settings, {
-              id: 'custom-url',
-              source: 'custom',
-              type: 'image',
-              src: url,
-              thumb: url,
-              title: '自定义 URL',
-            })
-          )
-        }
-      />
 
       <style>{`
         .backup-actions {
@@ -1294,6 +1216,7 @@ export default function SettingsModal({
         }
 
         .header-title-text {
+          margin: 0;
           font-size: 16px;
           font-weight: 600;
           color: #fff;
@@ -1808,6 +1731,94 @@ export default function SettingsModal({
 
 
       `}</style>
-    </div>
+        </>
+      )}
+    </ModalDialog>
+
+      {wpPreviewOpen &&
+        createPortal(
+          <div
+            ref={wpPreviewRef}
+            className="wp-fullscreen-preview"
+            role="dialog"
+            aria-modal="true"
+            aria-label="壁纸全屏预览"
+            tabIndex={-1}
+            onClick={(e) => {
+              // 点黑边只关预览，勿冒泡到 drawer-overlay 把整个设置关掉
+              e.stopPropagation();
+              setWpPreviewOpen(false);
+            }}
+            onMouseDown={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="wp-fullscreen-close"
+              onClick={(e) => {
+                e.stopPropagation();
+                setWpPreviewOpen(false);
+              }}
+              aria-label="关闭预览"
+            >
+              <X size={20} />
+            </button>
+            <div
+              className="wp-fullscreen-stage"
+              onClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              {wp.type === 'color' || (wp.src || '').startsWith('#') ? (
+                <div
+                  className="wp-fullscreen-color"
+                  style={{ backgroundColor: wp.src || '#111' }}
+                />
+              ) : wp.type === 'video' && wp.src ? (
+                <video
+                  className="wp-fullscreen-media"
+                  src={wp.src}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  controls
+                />
+              ) : wp.src || wp.thumb ? (
+                <img
+                  className="wp-fullscreen-media"
+                  src={wp.src || wp.thumb}
+                  alt={wp.title || '壁纸预览'}
+                />
+              ) : (
+                <div className="wp-fullscreen-empty">暂无壁纸</div>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
+
+      <WallpaperLibrary
+        key={wpLibInstanceKey}
+        isOpen={wpLibOpen}
+        onClose={() => {
+          // 同步写入：必须在 setState 之前，否则点穿会先触发设置「返回」
+          ignoreSettingsNavUntilRef.current = Date.now() + 600;
+          setWpLibOpen(false);
+        }}
+        current={wp}
+        onSelect={(item) => onUpdateSettings(applyWallpaperSelection(settings, item))}
+        onApplyCustom={(url) =>
+          onUpdateSettings(
+            applyWallpaperSelection(settings, {
+              id: 'custom-url',
+              source: 'custom',
+              type: 'image',
+              src: url,
+              thumb: url,
+              title: '自定义 URL',
+            })
+          )
+        }
+      />
+    </>
   );
 }

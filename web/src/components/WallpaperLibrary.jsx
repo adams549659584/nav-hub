@@ -15,7 +15,8 @@ import {
   X,
 } from 'lucide-react';
 import { fetchWallpaperSources, fetchWallpapers } from '../utils/api';
-import useBackdropClose from '../hooks/useBackdropClose';
+import ModalDialog from './ModalDialog';
+import useDialogFocusTrap from '../hooks/useDialogFocusTrap';
 
 const SOURCE_META = {
   solid: { desc: '纯色背景', icon: Palette },
@@ -57,6 +58,13 @@ export default function WallpaperLibrary({
   const [query, setQuery] = useState('');
   const [customUrl, setCustomUrl] = useState(current?.source === 'custom' ? current.src || '' : '');
   const [previewItem, setPreviewItem] = useState(null);
+  const previewDialogRef = useRef(null);
+
+  useDialogFocusTrap({
+    isOpen: Boolean(isOpen && previewItem),
+    containerRef: previewDialogRef,
+    onClose: () => setPreviewItem(null),
+  });
   /** 移动端：list=来源列表，detail=当前来源内容（对齐全局设置） */
   const [mobileNavMode, setMobileNavMode] = useState('list');
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
@@ -185,11 +193,6 @@ export default function WallpaperLibrary({
     return () => observer.disconnect();
   }, [isOpen, source, isMobileViewport, mobileNavMode, items.length, hasMore, load]);
 
-  const backdropProps = useBackdropClose(onClose, {
-    stopPropagation: true,
-    shouldIgnore: () => Date.now() < ignoreOverlayCloseUntilRef.current,
-  });
-
   if (!isOpen) return null;
 
   const activeSourceMeta = sources.find((s) => s.id === source) || sources[0];
@@ -241,10 +244,18 @@ export default function WallpaperLibrary({
     reader.readAsDataURL(file);
   };
 
-  return createPortal(
+  return (
     <>
-    <div className="wp-lib-overlay" {...backdropProps}>
-      <div className="wp-lib-dialog glass-card" onClick={(e) => e.stopPropagation()}>
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      overlayClassName="wp-lib-overlay"
+      contentClassName="wp-lib-dialog glass-card"
+      stopOverlayPropagation
+      shouldIgnoreOverlayClose={() => Date.now() < ignoreOverlayCloseUntilRef.current}
+    >
+      {({ titleId }) => (
+        <>
         <div className="wp-lib-header">
           <div className="wp-lib-header-left">
             {isMobileViewport && mobileNavMode === 'detail' ? (
@@ -254,12 +265,12 @@ export default function WallpaperLibrary({
                   const SourceIcon = meta.icon || Image;
                   return <SourceIcon size={18} className="wp-lib-header-icon" />;
                 })()}
-                <h2 className="wp-lib-title">{activeSourceMeta?.name || '壁纸库'}</h2>
+                <h2 id={titleId} className="wp-lib-title">{activeSourceMeta?.name || '壁纸库'}</h2>
               </>
             ) : (
               <>
                 <Images size={18} className="wp-lib-header-icon" />
-                <h2 className="wp-lib-title">壁纸库</h2>
+                <h2 id={titleId} className="wp-lib-title">壁纸库</h2>
               </>
             )}
           </div>
@@ -921,58 +932,62 @@ export default function WallpaperLibrary({
         }
 
       `}</style>
-      </div>
-    </div>
+        </>
+      )}
+    </ModalDialog>
 
-      {previewItem && (
-        <div
-          className="wp-lib-fullscreen"
-          role="dialog"
-          aria-modal="true"
-          aria-label="壁纸预览"
-          onClick={(e) => {
-            e.stopPropagation();
-            setPreviewItem(null);
-          }}
-          onMouseDown={(e) => e.stopPropagation()}
-        >
-          <button
-            type="button"
-            className="wp-lib-fullscreen-close"
+      {previewItem &&
+        createPortal(
+          <div
+            ref={previewDialogRef}
+            className="wp-lib-fullscreen"
+            role="dialog"
+            aria-modal="true"
+            aria-label="壁纸预览"
+            tabIndex={-1}
             onClick={(e) => {
               e.stopPropagation();
               setPreviewItem(null);
             }}
-            aria-label="关闭预览"
-          >
-            <X size={20} />
-          </button>
-          <div
-            className="wp-lib-fullscreen-stage"
-            onClick={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
           >
-            {previewItem.type === 'video' && previewItem.src ? (
-              <video
-                className="wp-lib-fullscreen-media"
-                src={previewItem.src}
-                autoPlay
-                muted
-                loop
-                playsInline
-                controls
-              />
-            ) : (
-              <img
-                className="wp-lib-fullscreen-media"
-                src={previewItem.src || previewItem.thumb}
-                alt={previewItem.title || previewItem.copyright || '壁纸预览'}
-              />
-            )}
-          </div>
-        </div>
-      )}
-    </>,
-    document.body
+            <button
+              type="button"
+              className="wp-lib-fullscreen-close"
+              onClick={(e) => {
+                e.stopPropagation();
+                setPreviewItem(null);
+              }}
+              aria-label="关闭预览"
+            >
+              <X size={20} />
+            </button>
+            <div
+              className="wp-lib-fullscreen-stage"
+              onClick={(e) => e.stopPropagation()}
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              {previewItem.type === 'video' && previewItem.src ? (
+                <video
+                  className="wp-lib-fullscreen-media"
+                  src={previewItem.src}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  controls
+                />
+              ) : (
+                <img
+                  className="wp-lib-fullscreen-media"
+                  src={previewItem.src || previewItem.thumb}
+                  alt={previewItem.title || previewItem.copyright || '壁纸预览'}
+                />
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
