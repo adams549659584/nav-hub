@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import * as Icons from 'lucide-react';
 import { getCategoryIds } from '../utils/categories';
 import { fetchFavicon } from '../utils/api';
+import useBackdropClose from '../hooks/useBackdropClose';
 
 const PRESET_COLORS = [
   '#3b82f6', // Blue
@@ -303,10 +304,12 @@ export default function EditShortcutModal({
       }
     : { backgroundColor: bgColor };
 
+  const backdropProps = useBackdropClose(onClose);
+
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" {...backdropProps}>
       <div
         className="modal-content glass-card edit-shortcut-modal"
         onClick={(e) => e.stopPropagation()}
