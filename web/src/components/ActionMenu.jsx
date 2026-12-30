@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import * as Icons from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 
 const VIEWPORT_PADDING = 8;
 
@@ -268,7 +268,7 @@ export default function ActionMenu({
         onClick={handleTriggerClick}
         onKeyDown={handleTriggerKeyDown}
       >
-        {triggerContent || <Icons.MoreHorizontal size={14} aria-hidden="true" />}
+        {triggerContent || <MoreHorizontal size={14} aria-hidden="true" />}
       </button>
 
       {open &&

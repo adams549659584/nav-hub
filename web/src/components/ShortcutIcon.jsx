@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import * as Icons from 'lucide-react';
+import { Edit3, Link, Trash2, X } from 'lucide-react';
 import ActionMenu from './ActionMenu';
 
 function tileTextColor(bgColor) {
@@ -127,13 +127,13 @@ export default function ShortcutIcon({
         {
           id: 'edit',
           label: '编辑网址',
-          icon: <Icons.Edit3 size={12} style={{ opacity: 0.8 }} aria-hidden="true" />,
+          icon: <Edit3 size={12} style={{ opacity: 0.8 }} aria-hidden="true" />,
           onSelect: () => onEditClick(shortcut),
         },
         {
           id: 'delete',
           label: '删除链接',
-          icon: <Icons.Trash2 size={12} aria-hidden="true" />,
+          icon: <Trash2 size={12} aria-hidden="true" />,
           danger: true,
           onSelect: () => onDelete(shortcut.id),
         },
@@ -162,7 +162,7 @@ export default function ShortcutIcon({
         ) : shortcut.letter ? (
           <span className="shortcut-letter">{shortcut.letter}</span>
         ) : (
-          <Icons.Link size={24} aria-hidden="true" />
+          <Link size={24} aria-hidden="true" />
         )}
       </div>
       <span className="shortcut-name">{displayName}</span>
@@ -217,7 +217,7 @@ export default function ShortcutIcon({
           title="删除"
           aria-label={displayName ? `删除 ${displayName}` : '删除'}
         >
-          <Icons.X size={10} strokeWidth={3} aria-hidden="true" />
+          <X size={10} strokeWidth={3} aria-hidden="true" />
         </button>
       )}
 

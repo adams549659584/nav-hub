@@ -1,7 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
-import * as Icons from 'lucide-react';
+import {
+  AppWindow,
+  Ban,
+  ClipboardPaste,
+  Download,
+  Eraser,
+  ExternalLink,
+  Monitor,
+  Smartphone,
+  Upload,
+  X,
+} from 'lucide-react';
 import { getCategoryIds } from '../utils/categories';
 import { fetchFavicon } from '../utils/api';
+import useBackdropClose from '../hooks/useBackdropClose';
 
 const PRESET_COLORS = [
   '#3b82f6', // Blue
@@ -303,10 +315,12 @@ export default function EditShortcutModal({
       }
     : { backgroundColor: bgColor };
 
+  const backdropProps = useBackdropClose(onClose);
+
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" {...backdropProps}>
       <div
         className="modal-content glass-card edit-shortcut-modal"
         onClick={(e) => e.stopPropagation()}
@@ -314,7 +328,7 @@ export default function EditShortcutModal({
         <div className="modal-header">
           <h3>{shortcutToEdit ? '编辑快捷链接' : '添加快捷链接'}</h3>
           <button className="modal-close-btn" onClick={onClose}>
-            <Icons.X size={18} />
+            <X size={18} />
           </button>
         </div>
 
@@ -370,7 +384,7 @@ export default function EditShortcutModal({
                   className="glass-btn icon-upload-btn"
                   onClick={() => fileInputRef.current.click()}
                 >
-                  <Icons.Upload size={13} />
+                  <Upload size={13} />
                   <span>上传</span>
                 </button>
                 <button
@@ -380,7 +394,7 @@ export default function EditShortcutModal({
                   disabled={faviconLoading || !url.trim()}
                   title="从网站自动获取图标（优先 SVG）"
                 >
-                  <Icons.Download size={13} />
+                  <Download size={13} />
                   <span>{faviconLoading ? '获取中…' : '获取'}</span>
                 </button>
                 <button
@@ -389,7 +403,7 @@ export default function EditShortcutModal({
                   onClick={handlePasteSvg}
                   title="从剪贴板粘贴 iconfont 等 SVG 代码"
                 >
-                  <Icons.ClipboardPaste size={13} />
+                  <ClipboardPaste size={13} />
                   <span>SVG</span>
                 </button>
               </div>
@@ -424,7 +438,7 @@ export default function EditShortcutModal({
                     }}
                     title="清除图标"
                   >
-                    <Icons.X size={11} strokeWidth={2.5} />
+                    <X size={11} strokeWidth={2.5} />
                   </button>
                 )}
               </div>
@@ -492,7 +506,7 @@ export default function EditShortcutModal({
                 className={`open-mode-btn${openMode === 'tab' ? ' is-active' : ''}`}
                 onClick={() => setOpenMode('tab')}
               >
-                <Icons.ExternalLink size={14} />
+                <ExternalLink size={14} />
                 新标签页
               </button>
               <button
@@ -500,7 +514,7 @@ export default function EditShortcutModal({
                 className={`open-mode-btn${openMode === 'iframe' ? ' is-active' : ''}`}
                 onClick={() => setOpenMode('iframe')}
               >
-                <Icons.AppWindow size={14} />
+                <AppWindow size={14} />
                 站内预览
               </button>
             </div>
@@ -508,8 +522,8 @@ export default function EditShortcutModal({
               <div className="iframe-device-row">
                 <span className="iframe-device-label">默认视口</span>
                 {[
-                  { id: 'mobile', label: '手机', icon: Icons.Smartphone },
-                  { id: 'desktop', label: '电脑', icon: Icons.Monitor },
+                  { id: 'mobile', label: '手机', icon: Smartphone },
+                  { id: 'desktop', label: '电脑', icon: Monitor },
                 ].map(({ id, label, icon: Icon }) => (
                   <button
                     key={id}
@@ -537,7 +551,7 @@ export default function EditShortcutModal({
                 title="透明背景"
                 onClick={() => setBgColor('')}
               >
-                <Icons.Ban size={12} />
+                <Ban size={12} />
               </button>
               {PRESET_COLORS.map((color) => (
                 <button
@@ -568,7 +582,7 @@ export default function EditShortcutModal({
                   onClick={() => setBgColor('')}
                   title="清除背景色"
                 >
-                  <Icons.Eraser size={12} />
+                  <Eraser size={12} />
                   清除
                 </button>
               )}

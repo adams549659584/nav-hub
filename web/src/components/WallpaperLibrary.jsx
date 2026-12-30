@@ -1,15 +1,29 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import * as Icons from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+  Clapperboard,
+  Image,
+  Images,
+  Link,
+  Maximize2,
+  Palette,
+  Play,
+  Sun,
+  Upload,
+  X,
+} from 'lucide-react';
 import { fetchWallpaperSources, fetchWallpapers } from '../utils/api';
+import useBackdropClose from '../hooks/useBackdropClose';
 
 const SOURCE_META = {
-  solid: { desc: '纯色背景', icon: 'Palette' },
-  bing: { desc: '每日精选壁纸', icon: 'Sun' },
-  dynamic: { desc: 'Deepin 动态视频', icon: 'Clapperboard' },
-  wallhaven: { desc: '海量高清壁纸', icon: 'Images' },
-  deepin: { desc: 'Deepin 静态壁纸', icon: 'Image' },
-  custom: { desc: 'URL 或本地文件', icon: 'Link' },
+  solid: { desc: '纯色背景', icon: Palette },
+  bing: { desc: '每日精选壁纸', icon: Sun },
+  dynamic: { desc: 'Deepin 动态视频', icon: Clapperboard },
+  wallhaven: { desc: '海量高清壁纸', icon: Images },
+  deepin: { desc: 'Deepin 静态壁纸', icon: Image },
+  custom: { desc: 'URL 或本地文件', icon: Link },
 };
 
 const FALLBACK_SOURCES = [
@@ -172,6 +186,11 @@ export default function WallpaperLibrary({
     return () => observer.disconnect();
   }, [isOpen, source, isMobileViewport, mobileNavMode, items.length, hasMore, load]);
 
+  const backdropProps = useBackdropClose(onClose, {
+    stopPropagation: true,
+    shouldIgnore: () => Date.now() < ignoreOverlayCloseUntilRef.current,
+  });
+
   if (!isOpen) return null;
 
   const activeSourceMeta = sources.find((s) => s.id === source) || sources[0];
@@ -226,30 +245,22 @@ export default function WallpaperLibrary({
 
   return createPortal(
     <>
-    <div
-      className="wp-lib-overlay"
-      onClick={(e) => {
-        e.stopPropagation();
-        if (Date.now() < ignoreOverlayCloseUntilRef.current) return;
-        onClose?.();
-      }}
-      onMouseDown={(e) => e.stopPropagation()}
-    >
+    <div className="wp-lib-overlay" {...backdropProps}>
       <div className="wp-lib-dialog glass-card" onClick={(e) => e.stopPropagation()}>
         <div className="wp-lib-header">
           <div className="wp-lib-header-left">
             {isMobileViewport && mobileNavMode === 'detail' ? (
               <>
                 {(() => {
-                  const meta = SOURCE_META[source] || { icon: 'Image' };
-                  const SourceIcon = Icons[meta.icon] || Icons.Image;
+                  const meta = SOURCE_META[source] || { icon: Image };
+                  const SourceIcon = meta.icon || Image;
                   return <SourceIcon size={18} className="wp-lib-header-icon" />;
                 })()}
                 <h2 className="wp-lib-title">{activeSourceMeta?.name || '壁纸库'}</h2>
               </>
             ) : (
               <>
-                <Icons.Images size={18} className="wp-lib-header-icon" />
+                <Images size={18} className="wp-lib-header-icon" />
                 <h2 className="wp-lib-title">壁纸库</h2>
               </>
             )}
@@ -268,7 +279,7 @@ export default function WallpaperLibrary({
               title={isMobileViewport && mobileNavMode === 'detail' ? '返回' : '关闭'}
               aria-label={isMobileViewport && mobileNavMode === 'detail' ? '返回来源列表' : '关闭'}
             >
-              <Icons.X size={20} />
+              <X size={20} />
             </button>
           </div>
         </div>
@@ -282,8 +293,8 @@ export default function WallpaperLibrary({
             <aside className={`wp-lib-sidebar${isMobileViewport ? ' is-mobile-menu-list' : ''}`}>
               {isMobileViewport
                 ? sources.map((s) => {
-                    const meta = SOURCE_META[s.id] || { desc: '浏览壁纸', icon: 'Image' };
-                    const SourceIcon = Icons[meta.icon] || Icons.Image;
+                    const meta = SOURCE_META[s.id] || { desc: '浏览壁纸', icon: Image };
+                    const SourceIcon = meta.icon || Image;
                     return (
                       <button
                         key={s.id}
@@ -298,7 +309,7 @@ export default function WallpaperLibrary({
                           <span className="wp-lib-menu-label">{s.name}</span>
                           <span className="wp-lib-menu-desc">{meta.desc}</span>
                         </span>
-                        <Icons.ChevronRight size={16} className="wp-lib-menu-chevron" />
+                        <ChevronRight size={16} className="wp-lib-menu-chevron" />
                       </button>
                     );
                   })
@@ -357,7 +368,7 @@ export default function WallpaperLibrary({
                     className="wp-lib-upload glass-btn"
                     onClick={() => fileInputRef.current?.click()}
                   >
-                    <Icons.Upload size={14} aria-hidden="true" />
+                    <Upload size={14} aria-hidden="true" />
                     选择本地文件
                   </button>
                   <input
@@ -410,7 +421,7 @@ export default function WallpaperLibrary({
                         >
                           {item.type === 'video' && (
                             <span className="wp-lib-badge">
-                              <Icons.Play size={12} aria-hidden="true" />
+                              <Play size={12} aria-hidden="true" />
                               视频
                             </span>
                           )}
@@ -419,7 +430,7 @@ export default function WallpaperLibrary({
                           </span>
                           {active && (
                             <span className="wp-lib-check" aria-hidden="true">
-                              <Icons.Check size={12} strokeWidth={3} />
+                              <Check size={12} strokeWidth={3} />
                             </span>
                           )}
                         </button>
@@ -432,7 +443,7 @@ export default function WallpaperLibrary({
                             aria-label={`全屏预览 ${tileLabel}`}
                             onClick={() => setPreviewItem(item)}
                           >
-                            <Icons.Maximize2 size={13} aria-hidden="true" />
+                            <Maximize2 size={13} aria-hidden="true" />
                           </button>
                         )}
                       </div>
@@ -985,7 +996,7 @@ export default function WallpaperLibrary({
             }}
             aria-label="关闭预览"
           >
-            <Icons.X size={20} />
+            <X size={20} />
           </button>
           <div
             className="wp-lib-fullscreen-stage"

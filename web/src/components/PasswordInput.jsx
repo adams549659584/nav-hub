@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import * as Icons from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 
 /** 带显示/隐藏切换的密码输入框 */
 export default function PasswordInput({
@@ -37,7 +37,7 @@ export default function PasswordInput({
         aria-label={visible ? '隐藏密码' : '显示密码'}
         aria-pressed={visible}
       >
-        {visible ? <Icons.EyeOff size={15} aria-hidden="true" /> : <Icons.Eye size={15} aria-hidden="true" />}
+        {visible ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
       </button>
       <style>{`
         .password-input-wrap {
