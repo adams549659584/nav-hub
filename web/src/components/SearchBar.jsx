@@ -21,6 +21,8 @@ function formatSuggestHost(url) {
   }
 }
 
+const EMPTY_SHORTCUTS = [];
+
 export default function SearchBar({
   currentEngineId,
   onChangeEngine,
@@ -28,6 +30,7 @@ export default function SearchBar({
   query,
   onChangeQuery,
   shortcuts = [],
+  matchingShortcuts,
   activeCategoryId,
   onOpenCommand,
   onOpenShortcut,
@@ -58,15 +61,15 @@ export default function SearchBar({
     return subscribePinyinReady(() => setPinyinReady(true));
   }, []);
 
-  // 本地导航：当前分类 + 原文/全拼/拼音首字母
+  // 本地导航：优先复用上游已按当前分类 + 搜索词过滤的结果，避免重复扫描
   const matchingLocalShortcuts = useMemo(() => {
     void pinyinReady;
-    return query && query.trim()
-      ? shortcuts.filter(
-          (s) => shortcutBelongsTo(s, activeCategoryId) && shortcutMatchesQuery(s, query)
-        )
-      : [];
-  }, [query, shortcuts, activeCategoryId, pinyinReady]);
+    if (!query || !query.trim()) return EMPTY_SHORTCUTS;
+    if (matchingShortcuts !== undefined) return matchingShortcuts;
+    return shortcuts.filter(
+      (s) => shortcutBelongsTo(s, activeCategoryId) && shortcutMatchesQuery(s, query)
+    );
+  }, [matchingShortcuts, query, shortcuts, activeCategoryId, pinyinReady]);
 
   // 扁平候选列表：本地导航在前，搜索建议在后（便于键盘上下切换）
   const flatItems = useMemo(() => {

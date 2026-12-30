@@ -36,10 +36,13 @@ const COMMAND_ACTION_ICONS = {
   Settings,
 };
 
+const EMPTY_COMMAND_SECTIONS = { sections: [], flat: [] };
+
 export default function CommandPalette({
   open,
   onClose,
   shortcuts = [],
+  shortcutIndex = null,
   categories = [],
   settings = {},
   isAdmin = false,
@@ -70,16 +73,18 @@ export default function CommandPalette({
   }, []);
 
   const { sections, flat } = useMemo(() => {
+    if (!open) return EMPTY_COMMAND_SECTIONS;
     void pinyinReady;
     return buildCommandSections({
       query,
       shortcuts,
+      shortcutIndex,
       categories,
       settings,
       isAdmin,
       isEditing,
     });
-  }, [query, shortcuts, categories, settings, isAdmin, isEditing, pinyinReady]);
+  }, [open, query, shortcuts, shortcutIndex, categories, settings, isAdmin, isEditing, pinyinReady]);
 
   useEffect(() => {
     if (!open) return;
