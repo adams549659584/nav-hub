@@ -746,18 +746,18 @@ export default function App() {
                 >
                   {isEditing ? (
                     <>
-                      <Check size={14} />
+                      <Check size={14} aria-hidden="true" />
                       <span className="btn-label">退出编辑</span>
                     </>
                   ) : (
                     <>
-                      <Edit3 size={14} />
+                      <Edit3 size={14} aria-hidden="true" />
                       <span className="btn-label">编辑布局</span>
                     </>
                   )}
                 </button>
                 <button className="glass-btn edit-toggle-btn" onClick={handleLogout} type="button">
-                  <LogOut size={14} />
+                  <LogOut size={14} aria-hidden="true" />
                   <span className="btn-label">退出</span>
                 </button>
               </>
@@ -1036,6 +1036,7 @@ export default function App() {
           }
 
           .edit-toggle-btn {
+            position: relative;
             width: 36px;
             min-width: 36px;
             height: 36px;
@@ -1045,7 +1046,15 @@ export default function App() {
           }
 
           .edit-toggle-btn .btn-label {
-            display: none;
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
           }
         }
       `}</style>

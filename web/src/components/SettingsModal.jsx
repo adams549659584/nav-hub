@@ -34,6 +34,7 @@ import {
 import PasswordInput from './PasswordInput';
 import SearchEngineIcon from './SearchEngineIcon';
 import useBackdropClose from '../hooks/useBackdropClose';
+import { FormField, RangeSlider, ToggleSwitch } from './ui';
 
 
 const SETTINGS_TABS = [
@@ -442,52 +443,36 @@ export default function SettingsModal({
 
                 <h4 style={{ marginTop: '24px' }}>视觉效果</h4>
                 <div className="setting-slider-group">
-                  <div className="slider-item">
-                    <div className="slider-label">
-                      <span>遮罩浓度</span>
-                      <span>{Math.round((wp.mask ?? 0.15) * 100)}%</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="0"
-                      max="80"
-                      value={Math.round((wp.mask ?? 0.15) * 100)}
-                      onChange={(e) =>
-                        onUpdateSettings(
-                          updateWallpaperField(settings, { mask: parseInt(e.target.value, 10) / 100 })
-                        )
-                      }
-                      className="setting-range"
-                    />
-                  </div>
-                  <div className="slider-item" style={{ marginTop: '14px' }}>
-                    <div className="slider-label">
-                      <span>背景模糊</span>
-                      <span>{wp.blur ?? settings.bgBlur}px</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="0"
-                      max="40"
-                      value={wp.blur ?? settings.bgBlur ?? 0}
-                      onChange={(e) => updateSetting('bgBlur', parseInt(e.target.value, 10))}
-                      className="setting-range"
-                    />
-                  </div>
-                  <div className="slider-item" style={{ marginTop: '14px' }}>
-                    <div className="slider-label">
-                      <span>背景亮度</span>
-                      <span>{wp.brightness ?? settings.bgBrightness}%</span>
-                    </div>
-                    <input
-                      type="range"
-                      min="30"
-                      max="100"
-                      value={wp.brightness ?? settings.bgBrightness ?? 80}
-                      onChange={(e) => updateSetting('bgBrightness', parseInt(e.target.value, 10))}
-                      className="setting-range"
-                    />
-                  </div>
+                  <RangeSlider
+                    label="遮罩浓度"
+                    min="0"
+                    max="80"
+                    value={Math.round((wp.mask ?? 0.15) * 100)}
+                    valueText={`${Math.round((wp.mask ?? 0.15) * 100)}%`}
+                    onChange={(e) =>
+                      onUpdateSettings(
+                        updateWallpaperField(settings, { mask: parseInt(e.target.value, 10) / 100 })
+                      )
+                    }
+                  />
+                  <RangeSlider
+                    label="背景模糊"
+                    min="0"
+                    max="40"
+                    value={wp.blur ?? settings.bgBlur ?? 0}
+                    valueText={`${wp.blur ?? settings.bgBlur ?? 0}px`}
+                    onChange={(e) => updateSetting('bgBlur', parseInt(e.target.value, 10))}
+                    style={{ marginTop: '14px' }}
+                  />
+                  <RangeSlider
+                    label="背景亮度"
+                    min="30"
+                    max="100"
+                    value={wp.brightness ?? settings.bgBrightness ?? 80}
+                    valueText={`${wp.brightness ?? settings.bgBrightness ?? 80}%`}
+                    onChange={(e) => updateSetting('bgBrightness', parseInt(e.target.value, 10))}
+                    style={{ marginTop: '14px' }}
+                  />
                 </div>
 
                 {wp.source === 'bing' && (
@@ -510,95 +495,130 @@ export default function SettingsModal({
             {/* SITE / BRAND PANE */}
             {activeTab === 'site' && (
               <div className="pane-section animate-fade">
-                <h4>页面标签标题</h4>
-                <p className="site-field-hint">浏览器标签页上显示的文字</p>
-                <input
-                  type="text"
-                  className="glass-input"
-                  value={settings.siteTitle ?? ''}
-                  maxLength={40}
-                  placeholder="导航页"
-                  onChange={(e) => updateSetting('siteTitle', e.target.value)}
-                />
-
-                <h4 style={{ marginTop: 22 }}>页面描述</h4>
-                <p className="site-field-hint">用于 SEO / 分享预览的 meta description</p>
-                <textarea
-                  className="glass-input site-description-input"
-                  value={settings.siteDescription ?? ''}
-                  maxLength={160}
-                  rows={3}
-                  placeholder="一个高颜值、极简、无广告的卡片式导航页。"
-                  onChange={(e) => updateSetting('siteDescription', e.target.value)}
-                />
-
-                <h4 style={{ marginTop: 22 }}>侧栏 Logo 文字</h4>
-                <p className="site-field-hint">左上角圆形标识内的文字（建议 1～3 个字符）</p>
-                <div className="site-logo-row">
+                <FormField
+                  label="页面标签标题"
+                  labelClassName="pane-section-heading"
+                  hint="浏览器标签页上显示的文字"
+                  hintClassName="site-field-hint"
+                >
                   <input
                     type="text"
-                    className="glass-input site-logo-text-input"
-                    value={settings.logoText ?? ''}
-                    maxLength={4}
-                    placeholder="iT"
-                    onChange={(e) => updateSetting('logoText', e.target.value)}
+                    className="glass-input"
+                    value={settings.siteTitle ?? ''}
+                    maxLength={40}
+                    placeholder="导航页"
+                    onChange={(e) => updateSetting('siteTitle', e.target.value)}
                   />
-                  <div
-                    className="site-logo-preview"
-                    style={{
-                      background: `linear-gradient(135deg, ${
-                        settings.logoBgColor || '#535353'
-                      }, ${settings.logoBgColorEnd || settings.logoBgColor || '#000000'})`,
-                    }}
-                    title="预览"
-                  >
-                    {(settings.logoText || 'iT').slice(0, 4)}
-                  </div>
-                </div>
+                </FormField>
+
+                <FormField
+                  label="页面描述"
+                  labelClassName="pane-section-heading"
+                  style={{ marginTop: 22 }}
+                  hint="用于 SEO / 分享预览的 meta description"
+                  hintClassName="site-field-hint"
+                >
+                  <textarea
+                    className="glass-input site-description-input"
+                    value={settings.siteDescription ?? ''}
+                    maxLength={160}
+                    rows={3}
+                    placeholder="一个高颜值、极简、无广告的卡片式导航页。"
+                    onChange={(e) => updateSetting('siteDescription', e.target.value)}
+                  />
+                </FormField>
+
+                <FormField
+                  label="侧栏 Logo 文字"
+                  labelClassName="pane-section-heading"
+                  style={{ marginTop: 22 }}
+                  hint="左上角圆形标识内的文字（建议 1～3 个字符）"
+                  hintClassName="site-field-hint"
+                >
+                  {({ id, describedBy }) => (
+                    <div className="site-logo-row">
+                      <input
+                        id={id}
+                        aria-describedby={describedBy}
+                        type="text"
+                        className="glass-input site-logo-text-input"
+                        value={settings.logoText ?? ''}
+                        maxLength={4}
+                        placeholder="iT"
+                        onChange={(e) => updateSetting('logoText', e.target.value)}
+                      />
+                      <div
+                        className="site-logo-preview"
+                        style={{
+                          background: `linear-gradient(135deg, ${
+                            settings.logoBgColor || '#535353'
+                          }, ${settings.logoBgColorEnd || settings.logoBgColor || '#000000'})`,
+                        }}
+                        title="预览"
+                      >
+                        {(settings.logoText || 'iT').slice(0, 4)}
+                      </div>
+                    </div>
+                  )}
+                </FormField>
 
                 <h4 style={{ marginTop: 22 }}>侧栏 Logo 背景色</h4>
                 <p className="site-field-hint">渐变起止色，可设为相同得到纯色</p>
                 <div className="site-color-row">
-                  <label className="site-color-field">
-                    <span>起始色</span>
-                    <input
-                      type="color"
-                      value={settings.logoBgColor || '#535353'}
-                      onChange={(e) => updateSetting('logoBgColor', e.target.value)}
-                    />
-                    <input
-                      type="text"
-                      className="glass-input site-color-hex"
-                      value={settings.logoBgColor || '#535353'}
-                      maxLength={7}
-                      onChange={(e) => {
-                        const v = e.target.value.trim();
-                        if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v) || v === '') {
-                          updateSetting('logoBgColor', v || '#535353');
-                        } else {
-                          updateSetting('logoBgColor', v);
-                        }
-                      }}
-                    />
-                  </label>
-                  <label className="site-color-field">
-                    <span>结束色</span>
-                    <input
-                      type="color"
-                      value={settings.logoBgColorEnd || settings.logoBgColor || '#000000'}
-                      onChange={(e) => updateSetting('logoBgColorEnd', e.target.value)}
-                    />
-                    <input
-                      type="text"
-                      className="glass-input site-color-hex"
-                      value={settings.logoBgColorEnd || settings.logoBgColor || '#000000'}
-                      maxLength={7}
-                      onChange={(e) => {
-                        const v = e.target.value.trim();
-                        updateSetting('logoBgColorEnd', v);
-                      }}
-                    />
-                  </label>
+                  <div className="site-color-field">
+                    <FormField label="起始色" className="site-color-picker-field">
+                      <input
+                        type="color"
+                        value={settings.logoBgColor || '#535353'}
+                        onChange={(e) => updateSetting('logoBgColor', e.target.value)}
+                      />
+                    </FormField>
+                    <FormField
+                      label="起始色十六进制值"
+                      srOnlyLabel
+                      className="site-color-hex-field"
+                    >
+                      <input
+                        type="text"
+                        className="glass-input site-color-hex"
+                        value={settings.logoBgColor || '#535353'}
+                        maxLength={7}
+                        onChange={(e) => {
+                          const v = e.target.value.trim();
+                          if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v) || v === '') {
+                            updateSetting('logoBgColor', v || '#535353');
+                          } else {
+                            updateSetting('logoBgColor', v);
+                          }
+                        }}
+                      />
+                    </FormField>
+                  </div>
+                  <div className="site-color-field">
+                    <FormField label="结束色" className="site-color-picker-field">
+                      <input
+                        type="color"
+                        value={settings.logoBgColorEnd || settings.logoBgColor || '#000000'}
+                        onChange={(e) => updateSetting('logoBgColorEnd', e.target.value)}
+                      />
+                    </FormField>
+                    <FormField
+                      label="结束色十六进制值"
+                      srOnlyLabel
+                      className="site-color-hex-field"
+                    >
+                      <input
+                        type="text"
+                        className="glass-input site-color-hex"
+                        value={settings.logoBgColorEnd || settings.logoBgColor || '#000000'}
+                        maxLength={7}
+                        onChange={(e) => {
+                          const v = e.target.value.trim();
+                          updateSetting('logoBgColorEnd', v);
+                        }}
+                      />
+                    </FormField>
+                  </div>
                 </div>
               </div>
             )}
@@ -626,55 +646,42 @@ export default function SettingsModal({
                 </div>
 
                  <h4 style={{ marginTop: '20px' }}>网格列数</h4>
-                <div className="slider-item">
-                  <div className="slider-label">
-                    <span>主网格列数</span>
-                    <span>{settings.columns || 6} 列</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="4"
-                    max="16"
-                    value={settings.columns || 6}
-                    onChange={(e) => updateSetting('columns', parseInt(e.target.value))}
-                    className="setting-range"
-                  />
-                </div>
+                <RangeSlider
+                  label="主网格列数"
+                  min="4"
+                  max="16"
+                  value={settings.columns || 6}
+                  valueText={`${settings.columns || 6} 列`}
+                  onChange={(e) => updateSetting('columns', parseInt(e.target.value))}
+                />
 
                 <h4 style={{ marginTop: '20px' }}>图标间距</h4>
-                <div className="slider-item">
-                  <div className="slider-label">
-                    <span>间距大小</span>
-                    <span>{settings.gap}px</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0"
-                    max="64"
-                    value={settings.gap}
-                    onChange={(e) => updateSetting('gap', parseInt(e.target.value))}
-                    className="setting-range"
-                  />
-                </div>
+                <RangeSlider
+                  label="间距大小"
+                  min="0"
+                  max="64"
+                  value={settings.gap}
+                  valueText={`${settings.gap}px`}
+                  onChange={(e) => updateSetting('gap', parseInt(e.target.value))}
+                />
 
                 <h4 style={{ marginTop: '20px' }}>布局最大宽度</h4>
-                <div className="slider-item">
-                  <div className="slider-label">
-                    <span>最大宽度</span>
-                    <span>{settings.maxWidth === 'none' || !settings.maxWidth ? '不限 (满屏)' : `${settings.maxWidth}px`}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="600"
-                    max="1600"
-                    step="50"
-                    value={settings.maxWidth === 'none' || !settings.maxWidth ? 1600 : settings.maxWidth}
-                    onChange={(e) => {
-                      const val = parseInt(e.target.value);
-                      updateSetting('maxWidth', val === 1600 ? 'none' : val);
-                    }}
-                    className="setting-range"
-                  />
+                <RangeSlider
+                  label="最大宽度"
+                  min="600"
+                  max="1600"
+                  step="50"
+                  value={settings.maxWidth === 'none' || !settings.maxWidth ? 1600 : settings.maxWidth}
+                  valueText={
+                    settings.maxWidth === 'none' || !settings.maxWidth
+                      ? '不限 (满屏)'
+                      : `${settings.maxWidth}px`
+                  }
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value);
+                    updateSetting('maxWidth', val === 1600 ? 'none' : val);
+                  }}
+                >
                   <div className="range-presets-row">
                     {[
                       { value: 960, label: '窄版 (960px)' },
@@ -695,7 +702,7 @@ export default function SettingsModal({
                       );
                     })}
                   </div>
-                </div>
+                </RangeSlider>
 
                 <h4 style={{ marginTop: '20px' }}>默认搜索引擎</h4>
                 <div className="select-buttons-row select-grid-2">
@@ -723,15 +730,12 @@ export default function SettingsModal({
                     { key: 'showQuote', label: '显示底部一言' },
                     { key: 'showSuggestions', label: '显示搜索词推荐' },
                   ].map((item) => (
-                    <div key={item.key} className="toggle-row">
-                      <span>{item.label}</span>
-                      <button
-                        className={`toggle-switch ${settings[item.key] !== false ? 'on' : 'off'}`}
-                        onClick={() => updateSetting(item.key, settings[item.key] !== false ? false : true)}
-                      >
-                        <div className="switch-handle" />
-                      </button>
-                    </div>
+                    <ToggleSwitch
+                      key={item.key}
+                      label={item.label}
+                      checked={settings[item.key] !== false}
+                      onChange={(nextChecked) => updateSetting(item.key, nextChecked)}
+                    />
                   ))}
                 </div>
               </div>
@@ -1245,6 +1249,13 @@ export default function SettingsModal({
           color: rgba(255, 255, 255, 0.65);
         }
 
+        .site-color-picker-field,
+        .site-color-hex-field {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+        }
+
         .site-color-field input[type='color'] {
           width: 36px;
           height: 28px;
@@ -1469,7 +1480,9 @@ export default function SettingsModal({
           overflow-y: auto;
         }
 
-        .pane-section h4 {
+        .pane-section h4,
+        .pane-section .pane-section-heading {
+          display: block;
           font-size: 14px;
           font-weight: 600;
           color: white;

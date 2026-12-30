@@ -10,6 +10,7 @@ import {
 import { shortcutBelongsTo } from '../utils/categories';
 import ShortcutListIcon, { NAV_LIST_ITEM_STYLES } from './ShortcutListIcon';
 import SearchEngineIcon from './SearchEngineIcon';
+import { IconButton } from './ui';
 
 function formatSuggestHost(url) {
   if (!url) return '';
@@ -232,14 +233,15 @@ export default function SearchBar({
       <div className="search-bar-inner glass-card">
         {/* Engine selector */}
         <div ref={menuRef} className="engine-select-container">
-          <button
+          <IconButton
             className="engine-btn"
+            label={`切换搜索引擎（当前：${currentEngine.name}）`}
+            aria-expanded={isOpenEngineMenu}
             onClick={() => setIsOpenEngineMenu(!isOpenEngineMenu)}
-            type="button"
           >
             <SearchEngineIcon id={currentEngine.id} size={20} />
             <ChevronDown size={14} className="chevron-icon" />
-          </button>
+          </IconButton>
 
           {isOpenEngineMenu && (
             <div className="engine-dropdown glass-card">
@@ -296,9 +298,9 @@ export default function SearchBar({
               className="search-cmd-chip hide-on-touch"
               onClick={onOpenCommand}
               title={`命令面板（${modKey}+K 或 /）`}
-              aria-label="打开命令面板"
+              aria-label={`${modKey} K 打开命令面板`}
             >
-              <kbd>{modKey}</kbd>
+              <kbd>{modKey}</kbd>{' '}
               <kbd>K</kbd>
             </button>
           )}
