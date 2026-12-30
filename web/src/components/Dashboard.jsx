@@ -87,7 +87,11 @@ export default function Dashboard({
               isAdmin={isAdmin}
               onDelete={onDeleteShortcut}
               onEditClick={onEditShortcut}
-              onOpen={onOpenShortcut}
+              onOpen={
+                shortcut.openMode === 'iframe' && viewportWidth > 768
+                  ? onOpenShortcut
+                  : undefined
+              }
               onUpdate={onUpdateShortcut}
               settings={settings}
               isDropTarget={isEditing && dropTargetId === shortcut.id}

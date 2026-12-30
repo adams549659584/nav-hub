@@ -36,6 +36,7 @@ export default function WallpaperLibrary({
   const [loading, setLoading] = useState(false);
   const mainScrollRef = useRef(null);
   const loadMoreSentinelRef = useRef(null);
+  const fileInputRef = useRef(null);
   const loadingRef = useRef(false);
   const hasMoreRef = useRef(false);
   const pageRef = useRef(1);
@@ -220,6 +221,7 @@ export default function WallpaperLibrary({
       window.setTimeout(() => onClose?.(), 0);
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
   return createPortal(
@@ -349,11 +351,25 @@ export default function WallpaperLibrary({
                     应用 URL
                   </button>
                 </form>
-                <label className="wp-lib-upload glass-btn">
-                  <Icons.Upload size={14} />
-                  选择本地文件
-                  <input type="file" accept="image/*,video/*" hidden onChange={handleFile} />
-                </label>
+                <div className="wp-lib-upload-wrap">
+                  <button
+                    type="button"
+                    className="wp-lib-upload glass-btn"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Icons.Upload size={14} aria-hidden="true" />
+                    选择本地文件
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*,video/*"
+                    className="wp-lib-file-input"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                    onChange={handleFile}
+                  />
+                </div>
               </div>
             ) : (
               <>
@@ -368,63 +384,58 @@ export default function WallpaperLibrary({
                   {items.map((item) => {
                     const active = current?.id === item.id || current?.src === item.src;
                     const isColor = item.type === 'color' || (item.src || '').startsWith('#');
+                    const tileLabel = item.title || item.copyright || item.id;
                     return (
-                      <button
+                      <div
                         key={item.id}
-                        type="button"
                         className={`wp-lib-tile ${active ? 'selected' : ''}`}
-                        title={item.title || item.copyright || ''}
-                        onClick={() => handleSelect(item)}
-                        style={
-                          isColor
-                            ? { backgroundColor: item.src }
-                            : item.type === 'video'
-                              ? {
-                                  backgroundImage: item.thumb ? `url(${item.thumb})` : undefined,
-                                  backgroundColor: '#111',
-                                }
-                              : { backgroundImage: `url(${item.thumb || item.src})` }
-                        }
                       >
-                        {item.type === 'video' && (
-                          <span className="wp-lib-badge">
-                            <Icons.Play size={12} />
-                            视频
+                        <button
+                          type="button"
+                          className="wp-lib-tile-select"
+                          title={item.title || item.copyright || ''}
+                          aria-label={`选择壁纸 ${tileLabel}`}
+                          aria-pressed={active}
+                          onClick={() => handleSelect(item)}
+                          style={
+                            isColor
+                              ? { backgroundColor: item.src }
+                              : item.type === 'video'
+                                ? {
+                                    backgroundImage: item.thumb ? `url(${item.thumb})` : undefined,
+                                    backgroundColor: '#111',
+                                  }
+                                : { backgroundImage: `url(${item.thumb || item.src})` }
+                          }
+                        >
+                          {item.type === 'video' && (
+                            <span className="wp-lib-badge">
+                              <Icons.Play size={12} aria-hidden="true" />
+                              视频
+                            </span>
+                          )}
+                          <span className="wp-lib-tile-title">
+                            {tileLabel}
                           </span>
-                        )}
-                        <span className="wp-lib-tile-title">
-                          {item.title || item.copyright || item.id}
-                        </span>
-                        {active && (
-                          <span className="wp-lib-check">
-                            <Icons.Check size={12} strokeWidth={3} />
-                          </span>
-                        )}
+                          {active && (
+                            <span className="wp-lib-check" aria-hidden="true">
+                              <Icons.Check size={12} strokeWidth={3} />
+                            </span>
+                          )}
+                        </button>
                         {/* 右下角预览；右上角留给选中勾 */}
                         {!isColor && (item.src || item.thumb) && (
-                          <span
+                          <button
+                            type="button"
                             className="wp-lib-preview-btn"
-                            role="button"
-                            tabIndex={0}
                             title="全屏预览"
-                            aria-label="全屏预览"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              setPreviewItem(item);
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setPreviewItem(item);
-                              }
-                            }}
+                            aria-label={`全屏预览 ${tileLabel}`}
+                            onClick={() => setPreviewItem(item)}
                           >
-                            <Icons.Maximize2 size={13} />
-                          </span>
+                            <Icons.Maximize2 size={13} aria-hidden="true" />
+                          </button>
                         )}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -621,14 +632,30 @@ export default function WallpaperLibrary({
             aspect-ratio: 16/9;
             border-radius: 10px;
             border: 2px solid transparent;
+            overflow: hidden;
+            transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+          }
+          .wp-lib-tile:hover,
+          .wp-lib-tile:focus-within {
+            border-color: rgba(255,255,255,0.35);
+            transform: translateY(-1px);
+          }
+          .wp-lib-tile.selected { border-color: #3b82f6; box-shadow: 0 0 0 1px rgba(59,130,246,0.5); }
+          .wp-lib-tile-select {
+            position: relative;
+            display: block;
+            width: 100%;
+            height: 100%;
+            border: none;
+            padding: 0;
             background-size: cover;
             background-position: center;
             cursor: pointer;
-            overflow: hidden;
-            padding: 0;
           }
-          .wp-lib-tile:hover { border-color: rgba(255,255,255,0.35); transform: translateY(-1px); }
-          .wp-lib-tile.selected { border-color: #3b82f6; box-shadow: 0 0 0 1px rgba(59,130,246,0.5); }
+          .wp-lib-tile-select:focus-visible {
+            outline: 2px solid rgba(96, 165, 250, 0.95);
+            outline-offset: -2px;
+          }
           .wp-lib-tile-title {
             position: absolute;
             left: 0; right: 0; bottom: 0;
@@ -688,9 +715,14 @@ export default function WallpaperLibrary({
             transition: background 0.15s, opacity 0.15s, transform 0.15s;
           }
           .wp-lib-tile:hover .wp-lib-preview-btn,
+          .wp-lib-tile:focus-within .wp-lib-preview-btn,
           .wp-lib-preview-btn:focus-visible {
             opacity: 1;
             background: rgba(0, 0, 0, 0.72);
+          }
+          .wp-lib-preview-btn:focus-visible {
+            outline: 2px solid rgba(96, 165, 250, 0.95);
+            outline-offset: 1px;
           }
           .wp-lib-preview-btn:hover {
             transform: scale(1.06);
@@ -778,12 +810,31 @@ export default function WallpaperLibrary({
             gap: 8px;
           }
           .wp-lib-custom-form .glass-input { flex: 1; }
+          .wp-lib-upload-wrap {
+            position: relative;
+            width: fit-content;
+          }
           .wp-lib-upload {
             display: inline-flex;
             align-items: center;
             gap: 6px;
             width: fit-content;
             cursor: pointer;
+          }
+          .wp-lib-upload:focus-visible {
+            outline: 2px solid rgba(96, 165, 250, 0.95);
+            outline-offset: 2px;
+          }
+          .wp-lib-file-input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
           }
           .glass-btn.primary {
             background: rgba(59,130,246,0.85) !important;

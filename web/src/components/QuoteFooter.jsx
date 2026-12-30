@@ -46,9 +46,17 @@ export default function QuoteFooter() {
   const quote = QUOTES[index];
 
   return (
-    <div className="quote-footer-container clickable" onClick={nextQuote} title="点击切换每日一言">
-      <p className="quote-en-text">"{quote.en}"</p>
-      <p className="quote-zh-text">{quote.zh} — {quote.author}</p>
+    <>
+      <button
+        type="button"
+        className="quote-footer-container clickable"
+        onClick={nextQuote}
+        title="点击切换每日一言"
+        aria-label={`"${quote.en}" ${quote.zh} — ${quote.author}（点击切换每日一言）`}
+      >
+        <span className="quote-en-text">"{quote.en}"</span>
+        <span className="quote-zh-text">{quote.zh} — {quote.author}</span>
+      </button>
 
       <style>{`
         .quote-footer-container {
@@ -58,6 +66,10 @@ export default function QuoteFooter() {
           flex-direction: column;
           align-items: center;
           gap: 6px;
+          background: transparent;
+          border: none;
+          border-radius: 12px;
+          font: inherit;
           color: #ffffff;
           text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
           text-align: center;
@@ -69,7 +81,14 @@ export default function QuoteFooter() {
           animation: fadeIn 0.4s ease;
         }
 
+        .quote-footer-container:focus-visible {
+          outline: 2px solid rgba(96, 165, 250, 0.9);
+          outline-offset: 2px;
+          background: rgba(255, 255, 255, 0.08);
+        }
+
         .quote-en-text {
+          display: block;
           font-size: 13.5px;
           font-style: italic;
           font-weight: 300;
@@ -78,19 +97,22 @@ export default function QuoteFooter() {
         }
 
         .quote-zh-text {
+          display: block;
           font-size: 12px;
           font-weight: 400;
           opacity: 0.65;
           line-height: 1.4;
         }
 
-        .quote-footer-container:hover .quote-en-text {
+        .quote-footer-container:hover .quote-en-text,
+        .quote-footer-container:focus-visible .quote-en-text {
           opacity: 1;
         }
-        .quote-footer-container:hover .quote-zh-text {
+        .quote-footer-container:hover .quote-zh-text,
+        .quote-footer-container:focus-visible .quote-zh-text {
           opacity: 0.85;
         }
       `}</style>
-    </div>
+    </>
   );
 }

@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import * as Icons from 'lucide-react';
+import ActionMenu from './ActionMenu';
 
 function tileTextColor(bgColor) {
   if (!bgColor) return '#fff';
@@ -29,33 +30,22 @@ export default function ShortcutIcon({
   /** 当前侧栏分类（拖到其他分类时用于「移出源分类」） */
   sourceCategoryId,
 }) {
-  const [showMenu, setShowMenu] = useState(false);
-  const [menuPos, setMenuPos] = useState({ x: 0, y: 0 });
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuAnchorPoint, setMenuAnchorPoint] = useState(null);
   const [imageError, setImageError] = useState(false);
-  const menuRef = useRef(null);
   const didDragRef = useRef(false);
 
-  // Handle outside clicks to close context menu
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setShowMenu(false);
-      }
-    }
-    if (showMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showMenu]);
+  const isUrlLink = !isEditing && !onOpen && Boolean(shortcut.url);
 
-  const handleClick = (e) => {
+  const handlePrimaryClick = (e) => {
     if (didDragRef.current) {
       didDragRef.current = false;
       e.preventDefault();
       return;
     }
-    if (showMenu) {
-      setShowMenu(false);
+    if (menuOpen) {
+      setMenuOpen(false);
+      setMenuAnchorPoint(null);
       e.preventDefault();
       return;
     }
@@ -65,7 +55,7 @@ export default function ShortcutIcon({
       onEditClick(shortcut);
     } else if (onOpen) {
       onOpen(shortcut);
-    } else {
+    } else if (!isUrlLink && shortcut.url) {
       window.open(shortcut.url, '_blank', 'noopener,noreferrer');
     }
   };
@@ -74,24 +64,22 @@ export default function ShortcutIcon({
     // 访客无编辑权限，使用浏览器默认行为即可
     if (!isAdmin) return;
     e.preventDefault();
-    const rect = e.currentTarget.getBoundingClientRect();
-    setMenuPos({
-      x: Math.min(e.clientX - rect.left, rect.width - 120),
-      y: Math.min(e.clientY - rect.top, rect.height - 20),
-    });
-    setShowMenu(true);
+    setMenuAnchorPoint({ x: e.clientX, y: e.clientY });
+    setMenuOpen(true);
+  };
+
+  const handleMenuOpenChange = (nextOpen) => {
+    if (!nextOpen) {
+      setMenuAnchorPoint(null);
+    }
+    setMenuOpen(nextOpen);
   };
 
   const handleDeleteClick = (e) => {
     e.stopPropagation();
     onDelete(shortcut.id);
-    setShowMenu(false);
-  };
-
-  const handleEditClickMenu = (e) => {
-    e.stopPropagation();
-    onEditClick(shortcut);
-    setShowMenu(false);
+    setMenuOpen(false);
+    setMenuAnchorPoint(null);
   };
 
   const getIconSizeClass = () => {
@@ -134,59 +122,91 @@ export default function ShortcutIcon({
   };
 
   const displayName = shortcut.name || '';
+  const menuItems = isAdmin
+    ? [
+        {
+          id: 'edit',
+          label: '编辑网址',
+          icon: <Icons.Edit3 size={12} style={{ opacity: 0.8 }} aria-hidden="true" />,
+          onSelect: () => onEditClick(shortcut),
+        },
+        {
+          id: 'delete',
+          label: '删除链接',
+          icon: <Icons.Trash2 size={12} aria-hidden="true" />,
+          danger: true,
+          onSelect: () => onDelete(shortcut.id),
+        },
+      ]
+    : [];
+
+  const primaryContent = (
+    <>
+      <div
+        className={`shortcut-tile ${getIconSizeClass()}${
+          shortcut.favicon && !imageError ? ' has-favicon' : ''
+        }${!shortcut.bgColor ? ' is-transparent' : ''}`}
+        style={{
+          backgroundColor: tileBackground(shortcut.bgColor),
+          color: tileTextColor(shortcut.bgColor),
+          borderRadius: settings.iconRadius || '16px',
+        }}
+      >
+        {shortcut.favicon && !imageError ? (
+          <img
+            src={shortcut.favicon}
+            alt=""
+            className="shortcut-favicon-img"
+            onError={() => setImageError(true)}
+          />
+        ) : shortcut.letter ? (
+          <span className="shortcut-letter">{shortcut.letter}</span>
+        ) : (
+          <Icons.Link size={24} aria-hidden="true" />
+        )}
+      </div>
+      <span className="shortcut-name">{displayName}</span>
+    </>
+  );
 
   return (
     <div
       className={`shortcut-item-wrapper ${isEditing ? 'wiggle' : ''} size-x-1 size-y-1${
         isDropTarget ? ' is-drop-target' : ''
-      }`}
-      role="button"
-      tabIndex={0}
+      }${menuOpen ? ' is-menu-open' : ''}`}
       draggable={!!isEditing}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      onClick={handleClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleClick(e);
-        }
-      }}
       onContextMenu={isAdmin ? handleContextMenu : undefined}
       style={{
         gridColumn: 'span 1',
         gridRow: 'span 1',
-        cursor: isEditing ? 'grab' : 'pointer',
+        cursor: isEditing ? 'grab' : 'default',
       }}
     >
-      {/* 1x1 Standard Shortcut layout */}
-      <div className="layout-1x1 flex-center-col">
-        <div
-          className={`shortcut-tile ${getIconSizeClass()}${
-            shortcut.favicon && !imageError ? ' has-favicon' : ''
-          }${!shortcut.bgColor ? ' is-transparent' : ''}`}
-          style={{
-            backgroundColor: tileBackground(shortcut.bgColor),
-            color: tileTextColor(shortcut.bgColor),
-            borderRadius: settings.iconRadius || '16px',
-          }}
+      {/* 1x1 Standard Shortcut primary control (sibling of delete badge & action menu) */}
+      {isUrlLink ? (
+        <a
+          className="shortcut-primary-action layout-1x1 flex-center-col"
+          href={shortcut.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handlePrimaryClick}
+          aria-label={displayName || shortcut.url}
         >
-          {shortcut.favicon && !imageError ? (
-            <img
-              src={shortcut.favicon}
-              alt=""
-              className="shortcut-favicon-img"
-              onError={() => setImageError(true)}
-            />
-          ) : shortcut.letter ? (
-            <span className="shortcut-letter">{shortcut.letter}</span>
-          ) : (
-            <Icons.Link size={24} />
-          )}
-        </div>
-        <span className="shortcut-name">{displayName}</span>
-      </div>
+          {primaryContent}
+        </a>
+      ) : (
+        <button
+          type="button"
+          className="shortcut-primary-action layout-1x1 flex-center-col"
+          onClick={handlePrimaryClick}
+          aria-label={isEditing && displayName ? `编辑 ${displayName}` : displayName || shortcut.url}
+        >
+          {primaryContent}
+        </button>
+      )}
 
       {/* Unified Edit Delete Badge overlay for all cards */}
       {isEditing && (
@@ -195,46 +215,41 @@ export default function ShortcutIcon({
           onClick={handleDeleteClick}
           type="button"
           title="删除"
+          aria-label={displayName ? `删除 ${displayName}` : '删除'}
         >
-          <Icons.X size={10} strokeWidth={3} />
+          <Icons.X size={10} strokeWidth={3} aria-hidden="true" />
         </button>
       )}
 
-      {/* 仅管理员显示编辑/删除右键菜单（样式与侧栏分类菜单一致） */}
-      {isAdmin && showMenu && (
-        <div
-          ref={menuRef}
-          className="custom-context-menu glass-card"
-          style={{ left: `${menuPos.x}px`, top: `${menuPos.y}px` }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button type="button" className="context-menu-item" onClick={handleEditClickMenu}>
-            <Icons.Edit3 size={12} style={{ opacity: 0.8 }} />
-            <span>编辑网址</span>
-          </button>
-          <button
-            type="button"
-            className="context-menu-item delete-item"
-            onClick={handleDeleteClick}
-          >
-            <Icons.Trash2 size={12} />
-            <span>删除链接</span>
-          </button>
-        </div>
+      {/* 仅管理员显示共享操作菜单（键盘可达 + 支持右键打开） */}
+      {isAdmin && (
+        <ActionMenu
+          items={menuItems}
+          triggerClassName="shortcut-menu-trigger flex-center"
+          triggerLabel={displayName ? `快捷方式选项：${displayName}` : '快捷方式选项'}
+          placement="bottom-end"
+          isOpen={menuOpen}
+          onOpenChange={handleMenuOpenChange}
+          anchorPoint={menuAnchorPoint}
+        />
       )}
 
       <style>{`
         .shortcut-item-wrapper {
           position: relative;
-          cursor: pointer;
           transition: transform 0.2s ease, box-shadow 0.2s;
           width: 100%;
           height: 100%;
           z-index: 1;
         }
 
-        .shortcut-item-wrapper:hover {
+        .shortcut-item-wrapper:hover,
+        .shortcut-item-wrapper:focus-within {
           z-index: 40;
+        }
+
+        .shortcut-item-wrapper.is-menu-open {
+          z-index: 50;
         }
 
         .shortcut-item-wrapper:hover:not(.wiggle) {
@@ -255,8 +270,28 @@ export default function ShortcutIcon({
           cursor: grabbing;
         }
 
-        .shortcut-item-wrapper * {
-          cursor: inherit;
+        .shortcut-primary-action {
+          background: none;
+          border: none;
+          padding: 0;
+          color: inherit;
+          text-decoration: none;
+          font: inherit;
+          cursor: pointer;
+          border-radius: 12px;
+        }
+
+        .shortcut-item-wrapper.wiggle .shortcut-primary-action {
+          cursor: grab;
+        }
+
+        .shortcut-item-wrapper.wiggle:active .shortcut-primary-action {
+          cursor: grabbing;
+        }
+
+        .shortcut-primary-action:focus-visible {
+          outline: 2px solid rgba(96, 165, 250, 0.9);
+          outline-offset: 2px;
         }
 
         .flex-center-col {
@@ -363,49 +398,47 @@ export default function ShortcutIcon({
           box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
         }
 
-        /* 与侧栏 context-menu 统一 */
-        .custom-context-menu {
+        /* 管理员快捷方式操作菜单触发按钮 */
+        .shortcut-menu-trigger {
           position: absolute;
-          min-width: 110px;
-          padding: 4px;
-          border-radius: 10px;
-          z-index: 99;
-          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          display: flex;
-          flex-direction: column;
-          gap: 2px;
-          animation: fadeIn 0.15s ease;
-        }
-
-        .custom-context-menu .context-menu-item {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          background: none;
-          border: none;
-          color: rgba(255, 255, 255, 0.8);
-          font-size: 11.5px;
-          padding: 8px 12px;
-          width: 100%;
-          text-align: left;
+          top: -6px;
+          right: -6px;
+          width: 22px;
+          height: 22px;
+          padding: 0;
+          border-radius: 50%;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          background: rgba(15, 23, 42, 0.82);
+          color: rgba(255, 255, 255, 0.85);
           cursor: pointer;
-          border-radius: 6px;
-          transition: all 0.15s;
+          z-index: 80;
+          opacity: 0;
+          transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
         }
 
-        .custom-context-menu .context-menu-item:hover {
-          background: rgba(255, 255, 255, 0.08);
-          color: white;
+        .shortcut-item-wrapper.wiggle .shortcut-menu-trigger {
+          left: -6px;
+          right: auto;
         }
 
-        .custom-context-menu .context-menu-item.delete-item {
-          color: #ef4444;
+        .shortcut-item-wrapper:hover .shortcut-menu-trigger,
+        .shortcut-item-wrapper:focus-within .shortcut-menu-trigger,
+        .shortcut-menu-trigger:focus-visible,
+        .shortcut-menu-trigger[aria-expanded="true"] {
+          opacity: 1;
         }
 
-        .custom-context-menu .context-menu-item.delete-item:hover {
-          background: rgba(239, 68, 68, 0.15);
-          color: #fca5a5;
+        .shortcut-menu-trigger:hover {
+          background: rgba(30, 41, 59, 0.95);
+          color: #ffffff;
+          transform: scale(1.08);
+        }
+
+        .shortcut-menu-trigger:focus-visible {
+          outline: 2px solid rgba(96, 165, 250, 0.95);
+          outline-offset: 1px;
+          color: #ffffff;
         }
 
         .delete-badge {
@@ -426,6 +459,12 @@ export default function ShortcutIcon({
         .delete-badge:hover {
           transform: scale(1.15);
           background: #dc2626;
+        }
+
+        .delete-badge:focus-visible {
+          outline: 2px solid #ffffff;
+          outline-offset: 1px;
+          transform: scale(1.15);
         }
       `}</style>
     </div>

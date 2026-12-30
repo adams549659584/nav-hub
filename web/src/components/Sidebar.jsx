@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import * as Icons from 'lucide-react';
 import { ALL_CATEGORY_ID, isAllCategory } from '../utils/categories';
+import ActionMenu from './ActionMenu';
 
 export default function Sidebar({
   categories,
@@ -21,17 +22,11 @@ export default function Sidebar({
   onMobileClose,
 }) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0, category: null });
+  const [openMenu, setOpenMenu] = useState({ catId: null, anchorPoint: null });
   const [dragOverCatId, setDragOverCatId] = useState(null);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false
   );
-
-  useEffect(() => {
-    const closeMenu = () => setContextMenu({ visible: false, x: 0, y: 0, category: null });
-    window.addEventListener('click', closeMenu);
-    return () => window.removeEventListener('click', closeMenu);
-  }, []);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(max-width: 768px)');
@@ -66,22 +61,9 @@ export default function Sidebar({
   const handleContextMenu = (e, cat) => {
     e.preventDefault();
     if (!isAdmin || isAllCategory(cat?.id)) return;
-    setContextMenu({
-      visible: true,
-      x: e.clientX,
-      y: e.clientY,
-      category: cat,
-    });
-  };
-
-  const handleMoreClick = (e, cat) => {
-    e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
-    setContextMenu({
-      visible: true,
-      x: rect.left - 50,
-      y: rect.bottom + 6,
-      category: cat,
+    setOpenMenu({
+      catId: cat.id,
+      anchorPoint: { x: e.clientX, y: e.clientY },
     });
   };
 
@@ -218,45 +200,72 @@ export default function Sidebar({
                 <span className="nav-label">{cat.name}</span>
               </button>
 
-              {isAdmin && showExpanded && (
+              {isAdmin && (
                 isMobileViewport ? (
-                  <div className="category-inline-actions">
-                    <button
-                      className="category-action-btn"
-                      type="button"
-                      title="编辑分类"
-                      aria-label={`编辑分类 ${cat.name}`}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEditCategoryClick?.(cat);
-                      }}
-                    >
-                      <Icons.Pencil size={14} />
-                    </button>
-                    {categories.length > 1 && cat.code !== 'common' && (
+                  showExpanded && (
+                    <div className="category-inline-actions">
                       <button
-                        className="category-action-btn is-danger"
+                        className="category-action-btn"
                         type="button"
-                        title="删除分类"
-                        aria-label={`删除分类 ${cat.name}`}
+                        title="编辑分类"
+                        aria-label={`编辑分类 ${cat.name}`}
                         onClick={(e) => {
                           e.stopPropagation();
-                          onDeleteCategory?.(cat.id);
+                          onEditCategoryClick?.(cat);
                         }}
                       >
-                        <Icons.Trash2 size={14} />
+                        <Icons.Pencil size={14} aria-hidden="true" />
                       </button>
-                    )}
-                  </div>
+                      {categories.length > 1 && cat.code !== 'common' && (
+                        <button
+                          className="category-action-btn is-danger"
+                          type="button"
+                          title="删除分类"
+                          aria-label={`删除分类 ${cat.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteCategory?.(cat.id);
+                          }}
+                        >
+                          <Icons.Trash2 size={14} aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  )
                 ) : (
-                  <button
-                    className="more-options-btn"
-                    onClick={(e) => handleMoreClick(e, cat)}
-                    title="分类选项"
-                    type="button"
-                  >
-                    <Icons.MoreHorizontal size={14} />
-                  </button>
+                  <ActionMenu
+                    items={[
+                      {
+                        id: 'edit',
+                        label: '编辑分类',
+                        icon: <Icons.Edit3 size={12} style={{ opacity: 0.8 }} aria-hidden="true" />,
+                        onSelect: () => onEditCategoryClick?.(cat),
+                      },
+                      ...(categories.length > 1 && cat.code !== 'common'
+                        ? [
+                            {
+                              id: 'delete',
+                              label: '删除分类',
+                              icon: <Icons.Trash2 size={12} aria-hidden="true" />,
+                              danger: true,
+                              onSelect: () => onDeleteCategory?.(cat.id),
+                            },
+                          ]
+                        : []),
+                    ]}
+                    triggerClassName="more-options-btn"
+                    triggerLabel={`分类选项：${cat.name}`}
+                    placement={showExpanded ? 'bottom-end' : 'right-start'}
+                    isOpen={openMenu.catId === cat.id}
+                    anchorPoint={openMenu.catId === cat.id ? openMenu.anchorPoint : null}
+                    onOpenChange={(nextOpen) =>
+                      setOpenMenu(
+                        nextOpen
+                          ? { catId: cat.id, anchorPoint: null }
+                          : { catId: null, anchorPoint: null }
+                      )
+                    }
+                  />
                 )
               )}
             </div>
@@ -287,52 +296,6 @@ export default function Sidebar({
             <Icons.Settings size={20} />
             <span className="nav-label">全局设置</span>
           </button>
-        </div>
-      )}
-
-      {isAdmin && contextMenu.visible && contextMenu.category && (
-        <div
-          className="context-menu glass-card animate-fade"
-          style={{
-            position: 'fixed',
-            top: `${contextMenu.y}px`,
-            left: `${contextMenu.x}px`,
-            zIndex: 120,
-            padding: '4px',
-            borderRadius: '10px',
-            minWidth: '110px',
-            boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '2px',
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            className="context-menu-item"
-            type="button"
-            onClick={() => {
-              onEditCategoryClick(contextMenu.category);
-              setContextMenu({ visible: false, x: 0, y: 0, category: null });
-            }}
-          >
-            <Icons.Edit3 size={12} style={{ opacity: 0.8 }} />
-            <span>编辑分类</span>
-          </button>
-          {categories.length > 1 && contextMenu.category.code !== 'common' && (
-            <button
-              className="context-menu-item delete-item"
-              type="button"
-              onClick={() => {
-                onDeleteCategory(contextMenu.category.id);
-                setContextMenu({ visible: false, x: 0, y: 0, category: null });
-              }}
-            >
-              <Icons.Trash2 size={12} />
-              <span>删除分类</span>
-            </button>
-          )}
         </div>
       )}
 
@@ -572,18 +535,45 @@ export default function Sidebar({
           transform: translateY(-50%);
           background: none;
           border: none;
-          color: rgba(255, 255, 255, 0.4);
+          color: rgba(255, 255, 255, 0.55);
           cursor: pointer;
           opacity: 0;
-          transition: all 0.2s;
+          transition: opacity 0.2s, background 0.2s, color 0.2s;
           display: flex;
           align-items: center;
           justify-content: center;
           padding: 4px;
-          border-radius: 4px;
+          border-radius: 6px;
+          z-index: 3;
         }
-        .more-options-btn:hover { color: white; background: rgba(255, 255, 255, 0.1); }
-        .nav-item-wrapper:hover .more-options-btn { opacity: 1; }
+        .sidebar-container.collapsed .more-options-btn {
+          right: 4px;
+          top: 2px;
+          transform: none;
+          width: 20px;
+          height: 20px;
+          padding: 0;
+          background: rgba(15, 23, 42, 0.85);
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          color: rgba(255, 255, 255, 0.85);
+        }
+        .more-options-btn:hover { color: white; background: rgba(255, 255, 255, 0.12); }
+        .sidebar-container.collapsed .more-options-btn:hover {
+          background: rgba(30, 41, 59, 0.95);
+          color: #ffffff;
+        }
+        .nav-item-wrapper:hover .more-options-btn,
+        .nav-item-wrapper:focus-within .more-options-btn,
+        .more-options-btn:focus-visible,
+        .more-options-btn[aria-expanded="true"] {
+          opacity: 1;
+        }
+        .more-options-btn:focus-visible {
+          color: #ffffff;
+          background: rgba(255, 255, 255, 0.16);
+          outline: 2px solid rgba(96, 165, 250, 0.95);
+          outline-offset: 1px;
+        }
         .sidebar-container.expanded .nav-item { padding-right: 32px; }
 
         .sidebar-footer {
@@ -596,28 +586,6 @@ export default function Sidebar({
         }
         .sidebar-container.expanded .sidebar-footer { padding: 16px 8px 0 8px; }
         .footer-btn { color: rgba(255, 255, 255, 0.6); }
-
-        .context-menu-item {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          background: none;
-          border: none;
-          color: rgba(255, 255, 255, 0.8);
-          font-size: 11.5px;
-          padding: 8px 12px;
-          width: 100%;
-          text-align: left;
-          cursor: pointer;
-          border-radius: 6px;
-          transition: all 0.15s;
-        }
-        .context-menu-item:hover { background: rgba(255, 255, 255, 0.08); color: white; }
-        .context-menu-item.delete-item { color: #ef4444; }
-        .context-menu-item.delete-item:hover {
-          background: rgba(239, 68, 68, 0.15);
-          color: #fca5a5;
-        }
 
         .sidebar-container.collapsed .nav-item[data-title]::after {
           content: attr(data-title);

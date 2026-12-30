@@ -33,11 +33,11 @@ export default function PasswordInput({
         type="button"
         className="password-input-toggle"
         onClick={() => setVisible((v) => !v)}
-        tabIndex={-1}
         title={visible ? '隐藏密码' : '显示密码'}
         aria-label={visible ? '隐藏密码' : '显示密码'}
+        aria-pressed={visible}
       >
-        {visible ? <Icons.EyeOff size={15} /> : <Icons.Eye size={15} />}
+        {visible ? <Icons.EyeOff size={15} aria-hidden="true" /> : <Icons.Eye size={15} aria-hidden="true" />}
       </button>
       <style>{`
         .password-input-wrap {
@@ -90,6 +90,13 @@ export default function PasswordInput({
         .password-input-toggle:hover {
           color: rgba(255, 255, 255, 0.9);
           background: rgba(255, 255, 255, 0.08);
+        }
+
+        .password-input-toggle:focus-visible {
+          color: rgba(255, 255, 255, 0.95);
+          background: rgba(255, 255, 255, 0.14);
+          outline: 2px solid rgba(96, 165, 250, 0.9);
+          outline-offset: 1px;
         }
       `}</style>
     </div>
