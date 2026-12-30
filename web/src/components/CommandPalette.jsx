@@ -6,10 +6,13 @@ import { buildCommandSections, looksLikeUrl, normalizeOpenUrl } from '../utils/c
 import ShortcutListIcon, { NAV_LIST_ITEM_STYLES } from './ShortcutListIcon';
 import SearchEngineIcon from './SearchEngineIcon';
 
+const EMPTY_COMMAND_SECTIONS = { sections: [], flat: [] };
+
 export default function CommandPalette({
   open,
   onClose,
   shortcuts = [],
+  shortcutIndex = null,
   categories = [],
   settings = {},
   isAdmin = false,
@@ -30,18 +33,18 @@ export default function CommandPalette({
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
-  const { sections, flat } = useMemo(
-    () =>
-      buildCommandSections({
-        query,
-        shortcuts,
-        categories,
-        settings,
-        isAdmin,
-        isEditing,
-      }),
-    [query, shortcuts, categories, settings, isAdmin, isEditing]
-  );
+  const { sections, flat } = useMemo(() => {
+    if (!open) return EMPTY_COMMAND_SECTIONS;
+    return buildCommandSections({
+      query,
+      shortcuts,
+      shortcutIndex,
+      categories,
+      settings,
+      isAdmin,
+      isEditing,
+    });
+  }, [open, query, shortcuts, shortcutIndex, categories, settings, isAdmin, isEditing]);
 
   useEffect(() => {
     if (!open) return;
