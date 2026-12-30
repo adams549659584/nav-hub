@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import * as Icons from 'lucide-react';
 import { resolveCategoryIcons } from '../utils/categoryIcons';
-import useBackdropClose from '../hooks/useBackdropClose';
+import ModalDialog from './ModalDialog';
 
 const AVAILABLE_ICONS = resolveCategoryIcons(Icons);
 
@@ -54,23 +54,24 @@ export default function AddCategoryModal({
     }
   };
 
-  const backdropProps = useBackdropClose(onClose);
-
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" {...backdropProps}>
-      <div
-        className="modal-content glass-card animate-fade"
-        onClick={(e) => e.stopPropagation()}
-        style={{ width: '420px', maxWidth: 'min(420px, calc(100vw - 24px))', maxHeight: '80dvh', overflowY: 'auto' }}
-      >
-        <div className="modal-header">
-          <h3>{editingCategory ? '编辑导航分类' : '新建导航分类'}</h3>
-          <button className="modal-close-btn" onClick={onClose} title="关闭" type="button">
-            <Icons.X size={18} />
-          </button>
-        </div>
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      overlayClassName="modal-overlay"
+      contentClassName="modal-content glass-card animate-fade"
+      contentStyle={{ width: '420px', maxWidth: 'min(420px, calc(100vw - 24px))', maxHeight: '80dvh', overflowY: 'auto' }}
+    >
+      {({ titleId }) => (
+        <>
+          <div className="modal-header">
+            <h3 id={titleId}>{editingCategory ? '编辑导航分类' : '新建导航分类'}</h3>
+            <button className="modal-close-btn" onClick={onClose} title="关闭" aria-label="关闭" type="button">
+              <Icons.X size={18} />
+            </button>
+          </div>
 
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="form-group">
@@ -136,7 +137,6 @@ export default function AddCategoryModal({
             </button>
           </div>
         </form>
-      </div>
 
       <style>{`
         .modal-header {
@@ -316,6 +316,8 @@ export default function AddCategoryModal({
         }
 
       `}</style>
-    </div>
+        </>
+      )}
+    </ModalDialog>
   );
 }

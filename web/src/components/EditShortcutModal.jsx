@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import * as Icons from 'lucide-react';
 import { getCategoryIds } from '../utils/categories';
 import { fetchFavicon } from '../utils/api';
-import useBackdropClose from '../hooks/useBackdropClose';
+import ModalDialog from './ModalDialog';
 
 const PRESET_COLORS = [
   '#3b82f6', // Blue
@@ -304,22 +304,23 @@ export default function EditShortcutModal({
       }
     : { backgroundColor: bgColor };
 
-  const backdropProps = useBackdropClose(onClose);
-
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" {...backdropProps}>
-      <div
-        className="modal-content glass-card edit-shortcut-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="modal-header">
-          <h3>{shortcutToEdit ? '编辑快捷链接' : '添加快捷链接'}</h3>
-          <button className="modal-close-btn" onClick={onClose}>
-            <Icons.X size={18} />
-          </button>
-        </div>
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      overlayClassName="modal-overlay"
+      contentClassName="modal-content glass-card edit-shortcut-modal"
+    >
+      {({ titleId }) => (
+        <>
+          <div className="modal-header">
+            <h3 id={titleId}>{shortcutToEdit ? '编辑快捷链接' : '添加快捷链接'}</h3>
+            <button type="button" className="modal-close-btn" onClick={onClose} title="关闭" aria-label="关闭">
+              <Icons.X size={18} />
+            </button>
+          </div>
 
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="modal-form-body">
@@ -588,7 +589,6 @@ export default function EditShortcutModal({
             </button>
           </div>
         </form>
-      </div>
 
       <style>{`
         .edit-shortcut-modal.modal-content {
@@ -1084,6 +1084,8 @@ export default function EditShortcutModal({
         }
 
       `}</style>
-    </div>
+        </>
+      )}
+    </ModalDialog>
   );
 }

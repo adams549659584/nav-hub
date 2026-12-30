@@ -1,6 +1,6 @@
 import React from 'react';
 import * as Icons from 'lucide-react';
-import useBackdropClose from '../hooks/useBackdropClose';
+import ModalDialog from './ModalDialog';
 
 /**
  * 统一风格的确认弹窗（删除等危险操作）
@@ -15,38 +15,42 @@ export default function ConfirmModal({
   onConfirm,
   onClose,
 }) {
-  const backdropProps = useBackdropClose(onClose);
-
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" {...backdropProps} style={{ zIndex: 120 }}>
-      <div
-        className="modal-content glass-card confirm-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="modal-header">
-          <h3>
-            {danger ? (
-              <Icons.AlertTriangle
-                size={16}
-                style={{ marginRight: 8, verticalAlign: '-2px', color: '#fca5a5' }}
-              />
-            ) : (
-              <Icons.HelpCircle
-                size={16}
-                style={{ marginRight: 8, verticalAlign: '-2px', opacity: 0.8 }}
-              />
-            )}
-            {title}
-          </h3>
-          <button type="button" className="modal-close-btn" onClick={onClose} title="关闭">
-            <Icons.X size={18} />
-          </button>
-        </div>
+    <ModalDialog
+      isOpen={isOpen}
+      onClose={onClose}
+      role="alertdialog"
+      hasDescription={Boolean(message)}
+      overlayClassName="modal-overlay"
+      overlayStyle={{ zIndex: 120 }}
+      contentClassName="modal-content glass-card confirm-modal"
+    >
+      {({ titleId, descriptionId }) => (
+        <>
+          <div className="modal-header">
+            <h3 id={titleId}>
+              {danger ? (
+                <Icons.AlertTriangle
+                  size={16}
+                  style={{ marginRight: 8, verticalAlign: '-2px', color: '#fca5a5' }}
+                />
+              ) : (
+                <Icons.HelpCircle
+                  size={16}
+                  style={{ marginRight: 8, verticalAlign: '-2px', opacity: 0.8 }}
+                />
+              )}
+              {title}
+            </h3>
+            <button type="button" className="modal-close-btn" onClick={onClose} title="关闭" aria-label="关闭">
+              <Icons.X size={18} />
+            </button>
+          </div>
 
-        <div className="confirm-body">
-          <p className="confirm-message">{message}</p>
+          <div className="confirm-body">
+            <p id={descriptionId} className="confirm-message">{message}</p>
           <div className="modal-actions">
             <button type="button" className="glass-btn cancel-btn" onClick={onClose}>
               {cancelText}
@@ -177,7 +181,8 @@ export default function ConfirmModal({
             }
           }
         `}</style>
-      </div>
-    </div>
+        </>
+      )}
+    </ModalDialog>
   );
 }
