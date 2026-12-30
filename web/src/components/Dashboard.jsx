@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import * as Icons from 'lucide-react';
+import { Plus } from 'lucide-react';
 import ShortcutIcon from './ShortcutIcon';
 
 export default function Dashboard({
@@ -120,7 +120,7 @@ export default function Dashboard({
                   borderRadius: settings.iconRadius || '16px',
                 }}
               >
-                <Icons.Plus size={24} />
+                <Plus size={24} />
               </div>
               <span className="add-shortcut-label">添加</span>
             </div>

@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import * as Icons from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import { SEARCH_ENGINES } from '../utils/defaultData';
-import { shortcutMatchesQuery } from '../utils/matchText';
+import {
+  isPinyinReady,
+  preloadPinyin,
+  shortcutMatchesQuery,
+  subscribePinyinReady,
+} from '../utils/matchText';
 import { shortcutBelongsTo } from '../utils/categories';
 import ShortcutListIcon, { NAV_LIST_ITEM_STYLES } from './ShortcutListIcon';
 import SearchEngineIcon from './SearchEngineIcon';
@@ -34,6 +39,7 @@ export default function SearchBar({
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [pinyinReady, setPinyinReady] = useState(isPinyinReady);
   const menuRef = useRef(null);
   const searchContainerRef = useRef(null);
   const listRef = useRef(null);
@@ -47,14 +53,23 @@ export default function SearchBar({
 
   const currentEngine = SEARCH_ENGINES.find((e) => e.id === currentEngineId) || SEARCH_ENGINES[0];
 
+  useEffect(() => {
+    if (isPinyinReady()) {
+      setPinyinReady(true);
+      return undefined;
+    }
+    return subscribePinyinReady(() => setPinyinReady(true));
+  }, []);
+
   // 本地导航：优先复用上游已按当前分类 + 搜索词过滤的结果，避免重复扫描
   const matchingLocalShortcuts = useMemo(() => {
+    void pinyinReady;
     if (!query || !query.trim()) return EMPTY_SHORTCUTS;
     if (matchingShortcuts !== undefined) return matchingShortcuts;
     return shortcuts.filter(
       (s) => shortcutBelongsTo(s, activeCategoryId) && shortcutMatchesQuery(s, query)
     );
-  }, [matchingShortcuts, query, shortcuts, activeCategoryId]);
+  }, [matchingShortcuts, query, shortcuts, activeCategoryId, pinyinReady]);
 
   // 扁平候选列表：本地导航在前，搜索建议在后（便于键盘上下切换）
   const flatItems = useMemo(() => {
@@ -223,7 +238,7 @@ export default function SearchBar({
             type="button"
           >
             <SearchEngineIcon id={currentEngine.id} size={20} />
-            <Icons.ChevronDown size={14} className="chevron-icon" />
+            <ChevronDown size={14} className="chevron-icon" />
           </button>
 
           {isOpenEngineMenu && (
@@ -251,7 +266,10 @@ export default function SearchBar({
             onChangeQuery(e.target.value);
             setShowSuggestions(true);
           }}
-          onFocus={() => setShowSuggestions(true)}
+          onFocus={() => {
+            setShowSuggestions(true);
+            preloadPinyin();
+          }}
           onKeyDown={handleKeyDown}
           placeholder={currentEngine.placeholder}
           className="search-input-field"
@@ -269,7 +287,7 @@ export default function SearchBar({
         <div className="search-actions">
           {query && (
             <button className="search-action-btn" onClick={clearQuery} title="清除">
-              <Icons.X size={16} />
+              <X size={16} />
             </button>
           )}
           {typeof onOpenCommand === 'function' && (
@@ -285,7 +303,7 @@ export default function SearchBar({
             </button>
           )}
           <button className="search-action-btn search-submit-btn" onClick={() => handleSearch()} title="搜索">
-            <Icons.Search size={18} />
+            <Search size={18} />
           </button>
         </div>
       </div>
@@ -351,7 +369,7 @@ export default function SearchBar({
                     type="button"
                   >
                     <span className="nav-list-action-icon">
-                      <Icons.Search size={15} style={{ opacity: 0.9 }} />
+                      <Search size={15} style={{ opacity: 0.9 }} />
                     </span>
                     <span className="nav-list-item-text">
                       <span className="nav-list-item-title">{suggestion}</span>

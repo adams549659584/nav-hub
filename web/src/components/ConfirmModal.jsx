@@ -1,5 +1,5 @@
 import React from 'react';
-import * as Icons from 'lucide-react';
+import { AlertTriangle, HelpCircle, X } from 'lucide-react';
 import useBackdropClose from '../hooks/useBackdropClose';
 
 /**
@@ -28,12 +28,12 @@ export default function ConfirmModal({
         <div className="modal-header">
           <h3>
             {danger ? (
-              <Icons.AlertTriangle
+              <AlertTriangle
                 size={16}
                 style={{ marginRight: 8, verticalAlign: '-2px', color: '#fca5a5' }}
               />
             ) : (
-              <Icons.HelpCircle
+              <HelpCircle
                 size={16}
                 style={{ marginRight: 8, verticalAlign: '-2px', opacity: 0.8 }}
               />
@@ -41,7 +41,7 @@ export default function ConfirmModal({
             {title}
           </h3>
           <button type="button" className="modal-close-btn" onClick={onClose} title="关闭">
-            <Icons.X size={18} />
+            <X size={18} />
           </button>
         </div>
 
