@@ -1,15 +1,48 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import * as Icons from 'lucide-react';
+import {
+  Check,
+  Command,
+  CornerDownLeft,
+  Edit3,
+  ExternalLink,
+  Folder,
+  FolderPlus,
+  Lock,
+  LogOut,
+  Plus,
+  Search,
+  Settings,
+  Sparkles,
+} from 'lucide-react';
 import { SEARCH_ENGINES } from '../utils/defaultData';
 import { buildCommandSections, looksLikeUrl, normalizeOpenUrl } from '../utils/commandItems';
+import { getCategoryIcon } from '../utils/categoryIcons';
+import { isPinyinReady, preloadPinyin, subscribePinyinReady } from '../utils/matchText';
 import ShortcutListIcon, { NAV_LIST_ITEM_STYLES } from './ShortcutListIcon';
 import SearchEngineIcon from './SearchEngineIcon';
+
+const COMMAND_ACTION_ICONS = {
+  Check,
+  Command,
+  Edit3,
+  ExternalLink,
+  Folder,
+  FolderPlus,
+  Lock,
+  LogOut,
+  Plus,
+  Search,
+  Settings,
+};
+
+const EMPTY_COMMAND_SECTIONS = { sections: [], flat: [] };
 
 export default function CommandPalette({
   open,
   onClose,
   shortcuts = [],
+  shortcutIndex = null,
   categories = [],
   settings = {},
   isAdmin = false,
@@ -27,24 +60,35 @@ export default function CommandPalette({
 }) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
+  const [pinyinReady, setPinyinReady] = useState(isPinyinReady);
   const inputRef = useRef(null);
   const listRef = useRef(null);
 
-  const { sections, flat } = useMemo(
-    () =>
-      buildCommandSections({
-        query,
-        shortcuts,
-        categories,
-        settings,
-        isAdmin,
-        isEditing,
-      }),
-    [query, shortcuts, categories, settings, isAdmin, isEditing]
-  );
+  useEffect(() => {
+    if (isPinyinReady()) {
+      setPinyinReady(true);
+      return undefined;
+    }
+    return subscribePinyinReady(() => setPinyinReady(true));
+  }, []);
+
+  const { sections, flat } = useMemo(() => {
+    if (!open) return EMPTY_COMMAND_SECTIONS;
+    void pinyinReady;
+    return buildCommandSections({
+      query,
+      shortcuts,
+      shortcutIndex,
+      categories,
+      settings,
+      isAdmin,
+      isEditing,
+    });
+  }, [open, query, shortcuts, shortcutIndex, categories, settings, isAdmin, isEditing, pinyinReady]);
 
   useEffect(() => {
     if (!open) return;
+    preloadPinyin();
     setQuery('');
     setActiveIndex(0);
     const t = requestAnimationFrame(() => inputRef.current?.focus());
@@ -178,7 +222,7 @@ export default function CommandPalette({
         onKeyDown={onKeyDown}
       >
         <div className="cmd-palette-input-row">
-          <Icons.Search size={18} className="cmd-palette-search-icon" />
+          <Search size={18} className="cmd-palette-search-icon" />
           <input
             ref={inputRef}
             className="cmd-palette-input"
@@ -234,7 +278,7 @@ export default function CommandPalette({
                           <span className="nav-list-item-sub">{item.subtitle}</span>
                         )}
                       </span>
-                      <Icons.CornerDownLeft size={14} className="cmd-palette-enter-hint" />
+                      <CornerDownLeft size={14} className="cmd-palette-enter-hint" />
                     </button>
                   );
                 })}
@@ -429,7 +473,7 @@ function renderIcon(item) {
   }
 
   const name = item.icon || iconForType(item.type);
-  const Cmp = Icons[name] || Icons.Sparkles;
+  const Cmp = COMMAND_ACTION_ICONS[name] || getCategoryIcon(name, Sparkles);
   return (
     <span className="nav-list-action-icon">
       <Cmp size={15} style={{ opacity: 0.9 }} />

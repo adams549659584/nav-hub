@@ -1,5 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import * as Icons from 'lucide-react';
+import {
+  ChevronLeft,
+  Edit3,
+  Grid,
+  GripVertical,
+  LayoutGrid,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  Settings,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { getCategoryIcon } from '../utils/categoryIcons';
 import { ALL_CATEGORY_ID, isAllCategory } from '../utils/categories';
 
 export default function Sidebar({
@@ -59,7 +72,7 @@ export default function Sidebar({
   const showExpanded = isMobileViewport ? true : isExpanded;
 
   const renderIcon = (iconName, size = 20) => {
-    const IconComponent = Icons[iconName] || Icons.Grid;
+    const IconComponent = getCategoryIcon(iconName, Grid);
     return <IconComponent size={size} />;
   };
 
@@ -142,7 +155,7 @@ export default function Sidebar({
                 title="收起侧边栏"
                 type="button"
               >
-                <Icons.ChevronLeft size={16} />
+                <ChevronLeft size={16} />
               </button>
             )}
             {isMobileViewport && (
@@ -153,7 +166,7 @@ export default function Sidebar({
                 type="button"
                 aria-label="关闭"
               >
-                <Icons.X size={20} />
+                <X size={20} />
               </button>
             )}
           </>
@@ -188,7 +201,7 @@ export default function Sidebar({
             data-title="全部"
             type="button"
           >
-            <Icons.LayoutGrid size={20} />
+            <LayoutGrid size={20} />
             <span className="nav-label">全部</span>
           </button>
         </div>
@@ -213,7 +226,7 @@ export default function Sidebar({
                 draggable={canDrag}
                 onDragStart={(e) => onCatDragStart(e, cat.id)}
               >
-                {canDrag && <Icons.GripVertical size={12} className="drag-grip" />}
+                {canDrag && <GripVertical size={12} className="drag-grip" />}
                 {renderIcon(cat.icon || 'Grid')}
                 <span className="nav-label">{cat.name}</span>
               </button>
@@ -231,7 +244,7 @@ export default function Sidebar({
                         onEditCategoryClick?.(cat);
                       }}
                     >
-                      <Icons.Pencil size={14} />
+                      <Pencil size={14} />
                     </button>
                     {categories.length > 1 && cat.code !== 'common' && (
                       <button
@@ -244,7 +257,7 @@ export default function Sidebar({
                           onDeleteCategory?.(cat.id);
                         }}
                       >
-                        <Icons.Trash2 size={14} />
+                        <Trash2 size={14} />
                       </button>
                     )}
                   </div>
@@ -255,7 +268,7 @@ export default function Sidebar({
                     title="分类选项"
                     type="button"
                   >
-                    <Icons.MoreHorizontal size={14} />
+                    <MoreHorizontal size={14} />
                   </button>
                 )
               )}
@@ -270,7 +283,7 @@ export default function Sidebar({
             aria-label="添加分类"
             type="button"
           >
-            <Icons.Plus size={20} />
+            <Plus size={20} />
             <span className="nav-label">添加分类</span>
           </button>
         )}
@@ -284,7 +297,7 @@ export default function Sidebar({
             aria-label="全局设置"
             type="button"
           >
-            <Icons.Settings size={20} />
+            <Settings size={20} />
             <span className="nav-label">全局设置</span>
           </button>
         </div>
@@ -317,7 +330,7 @@ export default function Sidebar({
               setContextMenu({ visible: false, x: 0, y: 0, category: null });
             }}
           >
-            <Icons.Edit3 size={12} style={{ opacity: 0.8 }} />
+            <Edit3 size={12} style={{ opacity: 0.8 }} />
             <span>编辑分类</span>
           </button>
           {categories.length > 1 && contextMenu.category.code !== 'common' && (
@@ -329,7 +342,7 @@ export default function Sidebar({
                 setContextMenu({ visible: false, x: 0, y: 0, category: null });
               }}
             >
-              <Icons.Trash2 size={12} />
+              <Trash2 size={12} />
               <span>删除分类</span>
             </button>
           )}

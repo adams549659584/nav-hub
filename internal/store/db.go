@@ -1,6 +1,7 @@
 package store
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -636,29 +637,46 @@ func (d *DB) loadShortcuts(ctx context.Context) ([]Shortcut, error) {
 	return out, mrows.Err()
 }
 
-func (d *DB) loadSettings(ctx context.Context) (map[string]any, error) {
+func (d *DB) loadSettings(ctx context.Context) (json.RawMessage, error) {
 	var raw string
 	err := d.sql.QueryRowContext(ctx, `SELECT payload FROM settings WHERE id = 1`).Scan(&raw)
 	if errors.Is(err, sql.ErrNoRows) {
-		return map[string]any{}, nil
+		return json.RawMessage("{}"), nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	var m map[string]any
-	if err := json.Unmarshal([]byte(raw), &m); err != nil {
+	trimmed := bytes.TrimSpace([]byte(raw))
+	if len(trimmed) == 0 || trimmed[0] != '{' || !json.Valid(trimmed) {
+		return json.RawMessage("{}"), nil
+	}
+	return json.RawMessage(trimmed), nil
+}
+
+func normalizeSettingsPayload(raw json.RawMessage) (json.RawMessage, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return json.RawMessage("{}"), nil
+	}
+	if trimmed[0] != '{' || !json.Valid(trimmed) {
+		return nil, errors.New("invalid settings json")
+	}
+	var compacted bytes.Buffer
+	if err := json.Compact(&compacted, trimmed); err != nil {
 		return nil, err
 	}
-	return m, nil
+	return json.RawMessage(compacted.Bytes()), nil
 }
 
 func (d *DB) SaveConfig(ctx context.Context, cfg *SiteConfig) error {
 	if cfg == nil {
 		return errors.New("nil config")
 	}
-	if cfg.Settings == nil {
-		cfg.Settings = map[string]any{}
+	settingsRaw, err := normalizeSettingsPayload(cfg.Settings)
+	if err != nil {
+		return err
 	}
+	cfg.Settings = settingsRaw
 	if err := normalizeConfig(cfg); err != nil {
 		return err
 	}
@@ -715,10 +733,6 @@ func (d *DB) SaveConfig(ctx context.Context, cfg *SiteConfig) error {
 		}
 	}
 
-	settingsRaw, err := json.Marshal(cfg.Settings)
-	if err != nil {
-		return err
-	}
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO settings (id, payload) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET payload = excluded.payload`,
 		string(settingsRaw)); err != nil {
@@ -811,9 +825,9 @@ func normalizeConfig(cfg *SiteConfig) error {
 func (d *DB) SeedFromJSON(ctx context.Context, raw []byte) error {
 	// Accept legacy categoryId in seed by flexible unmarshal
 	var wire struct {
-		Categories []Category       `json:"categories"`
+		Categories []Category        `json:"categories"`
 		Shortcuts  []json.RawMessage `json:"shortcuts"`
-		Settings   map[string]any   `json:"settings"`
+		Settings   json.RawMessage   `json:"settings"`
 	}
 	if err := json.Unmarshal(raw, &wire); err != nil {
 		return err
