@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import * as Icons from 'lucide-react';
 import { resolveCategoryIcons } from '../utils/categoryIcons';
+import { FormField } from './ui';
 
 const AVAILABLE_ICONS = resolveCategoryIcons(Icons);
 
@@ -71,18 +72,23 @@ export default function AddCategoryModal({
 
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="form-group">
-            <label>选择图标</label>
-            <div className="icon-search-row">
-              <Icons.Search size={14} className="icon-search-glyph" />
-              <input
-                type="search"
-                value={iconQuery}
-                onChange={(e) => setIconQuery(e.target.value)}
-                placeholder="搜索图标名，如 code、music…"
-                className="glass-input icon-search-input"
-                autoComplete="off"
-              />
-            </div>
+            <span className="form-group-label">选择图标</span>
+            <FormField label="搜索图标" srOnlyLabel>
+              {({ id }) => (
+                <div className="icon-search-row">
+                  <Icons.Search size={14} className="icon-search-glyph" aria-hidden="true" />
+                  <input
+                    id={id}
+                    type="search"
+                    value={iconQuery}
+                    onChange={(e) => setIconQuery(e.target.value)}
+                    placeholder="搜索图标名，如 code、music…"
+                    className="glass-input icon-search-input"
+                    autoComplete="off"
+                  />
+                </div>
+              )}
+            </FormField>
             <div className="icon-selector-grid">
               {iconList.length === 0 ? (
                 <div className="icon-empty">无匹配图标</div>
@@ -110,8 +116,7 @@ export default function AddCategoryModal({
             </div>
           </div>
 
-          <div className="form-group">
-            <label>分类名称</label>
+          <FormField label="分类名称" className="form-group">
             <input
               type="text"
               value={name}
@@ -122,7 +127,7 @@ export default function AddCategoryModal({
               required
               autoFocus
             />
-          </div>
+          </FormField>
 
           <div className="modal-actions">
             <button type="button" className="glass-btn cancel-btn" onClick={onClose}>
@@ -183,7 +188,8 @@ export default function AddCategoryModal({
           gap: 8px;
         }
 
-        .form-group label {
+        .form-group label,
+        .form-group .form-group-label {
           font-size: 11.5px;
           color: rgba(255, 255, 255, 0.55);
           font-weight: 500;

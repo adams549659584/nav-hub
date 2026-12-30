@@ -2,17 +2,18 @@ import React, { useState, useEffect, useRef } from 'react';
 import * as Icons from 'lucide-react';
 import { getCategoryIds } from '../utils/categories';
 import { fetchFavicon } from '../utils/api';
+import { FormField, IconButton } from './ui';
 
 const PRESET_COLORS = [
-  '#3b82f6', // Blue
-  '#ef4444', // Red
-  '#10b981', // Green
-  '#f59e0b', // Amber/Yellow
-  '#8b5cf6', // Purple
-  '#ec4899', // Pink
-  '#6b7280', // Grey
-  '#1e1e1e', // Dark
-  '#ffffff', // White
+  { value: '#3b82f6', label: '蓝色' },
+  { value: '#ef4444', label: '红色' },
+  { value: '#10b981', label: '绿色' },
+  { value: '#f59e0b', label: '琥珀黄' },
+  { value: '#8b5cf6', label: '紫色' },
+  { value: '#ec4899', label: '粉色' },
+  { value: '#6b7280', label: '灰色' },
+  { value: '#1e1e1e', label: '深灰' },
+  { value: '#ffffff', label: '白色' },
 ];
 
 const MAX_ICON_BYTES = 200 * 1024;
@@ -313,15 +314,14 @@ export default function EditShortcutModal({
       >
         <div className="modal-header">
           <h3>{shortcutToEdit ? '编辑快捷链接' : '添加快捷链接'}</h3>
-          <button className="modal-close-btn" onClick={onClose}>
+          <IconButton className="modal-close-btn" onClick={onClose} label="关闭">
             <Icons.X size={18} />
-          </button>
+          </IconButton>
         </div>
 
         <form onSubmit={handleSubmit} className="modal-form">
           <div className="modal-form-body">
-          <div className="form-group">
-            <label>网站链接</label>
+          <FormField label="网站链接" className="form-group">
             <input
               type="text"
               value={url}
@@ -331,10 +331,9 @@ export default function EditShortcutModal({
               className="glass-input"
               required
             />
-          </div>
+          </FormField>
 
-          <div className="form-group">
-            <label>网站名称</label>
+          <FormField label="网站名称" className="form-group">
             <input
               type="text"
               value={name}
@@ -344,11 +343,10 @@ export default function EditShortcutModal({
               maxLength={12}
               required
             />
-          </div>
+          </FormField>
 
           <div className="form-group-row icon-meta-row">
-            <div className="form-group short-input">
-              <label>图标文字</label>
+            <FormField label="图标文字" className="form-group short-input">
               <input
                 type="text"
                 value={letter}
@@ -360,7 +358,7 @@ export default function EditShortcutModal({
                 className="glass-input text-center"
                 maxLength={2}
               />
-            </div>
+            </FormField>
 
             <div className="form-group icon-actions-group">
               <label>图标</label>
@@ -441,15 +439,17 @@ export default function EditShortcutModal({
           />
           {showSvgPaste && (
             <div className="svg-paste-panel">
-              <textarea
-                className="glass-input svg-paste-input"
-                defaultValue=""
-                onPaste={handleSvgTextareaPaste}
-                placeholder="在此粘贴 SVG（Ctrl/⌘+V），粘贴后自动应用"
-                rows={3}
-                spellCheck={false}
-                autoFocus
-              />
+              <FormField label="SVG 代码" srOnlyLabel>
+                <textarea
+                  className="glass-input svg-paste-input"
+                  defaultValue=""
+                  onPaste={handleSvgTextareaPaste}
+                  placeholder="在此粘贴 SVG（Ctrl/⌘+V），粘贴后自动应用"
+                  rows={3}
+                  spellCheck={false}
+                  autoFocus
+                />
+              </FormField>
               {svgError && <p className="svg-paste-error">{svgError}</p>}
             </div>
           )}
@@ -531,27 +531,28 @@ export default function EditShortcutModal({
               <span className="label-hint">可选，清除后为透明</span>
             </label>
             <div className="colors-grid">
-              <button
-                type="button"
+              <IconButton
                 className={`color-btn transparent-btn ${isTransparent ? 'selected' : ''}`}
-                title="透明背景"
+                label="透明背景"
+                aria-pressed={isTransparent}
                 onClick={() => setBgColor('')}
               >
                 <Icons.Ban size={12} />
-              </button>
+              </IconButton>
               {PRESET_COLORS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className={`color-btn ${bgColor === color ? 'selected' : ''}`}
+                <IconButton
+                  key={color.value}
+                  className={`color-btn ${bgColor === color.value ? 'selected' : ''}`}
+                  label={`背景颜色：${color.label}`}
+                  aria-pressed={bgColor === color.value}
                   style={{
-                    backgroundColor: color,
+                    backgroundColor: color.value,
                     border:
-                      color.toLowerCase() === '#ffffff'
+                      color.value.toLowerCase() === '#ffffff'
                         ? '1px solid rgba(255, 255, 255, 0.4)'
                         : undefined,
                   }}
-                  onClick={() => setBgColor(color)}
+                  onClick={() => setBgColor(color.value)}
                 />
               ))}
               <input
@@ -560,6 +561,7 @@ export default function EditShortcutModal({
                 onChange={(e) => setBgColor(e.target.value)}
                 className="color-picker-input"
                 title="自定义颜色"
+                aria-label="自定义颜色"
               />
               {!isTransparent && (
                 <button
