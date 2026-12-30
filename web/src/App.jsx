@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Sidebar from './components/Sidebar';
 import SearchBar from './components/SearchBar';
 import Dashboard from './components/Dashboard';
@@ -28,7 +28,11 @@ import {
   logout as apiLogout,
 } from './utils/api';
 import { findCommonCategoryId, nextCategoryCode, nextNumericId } from './utils/ids';
-import { shortcutMatchesQuery } from './utils/matchText';
+import {
+  buildShortcutSearchIndex,
+  indexedShortcutMatchesQuery,
+  prepareSearchQuery,
+} from './utils/matchText';
 import {
   getCategoryIds,
   isAllCategory,
@@ -40,6 +44,8 @@ import {
   normalizeWallpaperSettings,
 } from './utils/wallpaper';
 import './App.css';
+
+const EMPTY_SHORTCUTS = [];
 
 export default function App() {
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
@@ -595,6 +601,26 @@ export default function App() {
     skipPersist.current = true;
   };
 
+  const shortcutSearchIndex = useMemo(
+    () => buildShortcutSearchIndex(shortcuts),
+    [shortcuts]
+  );
+
+  const filteredShortcuts = useMemo(() => {
+    const prepared = prepareSearchQuery(searchQuery);
+    const result = [];
+    for (let i = 0; i < shortcutSearchIndex.length; i++) {
+      const entry = shortcutSearchIndex[i];
+      if (
+        shortcutBelongsTo(entry.shortcut, activeCategoryId) &&
+        (!prepared || indexedShortcutMatchesQuery(entry, prepared))
+      ) {
+        result.push(entry.shortcut);
+      }
+    }
+    return result;
+  }, [shortcutSearchIndex, activeCategoryId, searchQuery]);
+
   if (configLoading) {
     return (
       <div className="app-container" style={{ alignItems: 'center', justifyContent: 'center' }}>
@@ -748,17 +774,14 @@ export default function App() {
           query={searchQuery}
           onChangeQuery={setSearchQuery}
           shortcuts={shortcuts}
+          matchingShortcuts={searchQuery.trim() ? filteredShortcuts : EMPTY_SHORTCUTS}
           activeCategoryId={activeCategoryId}
           onOpenCommand={() => setIsCommandOpen(true)}
           onOpenShortcut={handleOpenShortcut}
         />
 
         <Dashboard
-          shortcuts={shortcuts.filter(
-            (s) =>
-              shortcutBelongsTo(s, activeCategoryId) &&
-              shortcutMatchesQuery(s, searchQuery)
-          )}
+          shortcuts={filteredShortcuts}
           activeCategoryId={activeCategoryId}
           isEditing={isAdmin && isEditing}
           isAdmin={isAdmin}
@@ -871,6 +894,7 @@ export default function App() {
         open={isCommandOpen}
         onClose={() => setIsCommandOpen(false)}
         shortcuts={shortcuts}
+        shortcutIndex={shortcutSearchIndex}
         categories={categories}
         settings={settings}
         isAdmin={isAdmin}
