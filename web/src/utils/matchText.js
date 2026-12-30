@@ -1,4 +1,46 @@
-import { match as pinyinMatch, pinyin } from 'pinyin-pro';
+let pinyinMatchFn = null;
+let pinyinFn = null;
+let pinyinLoadPromise = null;
+const readyListeners = new Set();
+
+/** 拼音匹配模块是否已就绪 */
+export function isPinyinReady() {
+  return pinyinMatchFn != null && pinyinFn != null;
+}
+
+/** 订阅拼音匹配模块加载完成通知 */
+export function subscribePinyinReady(listener) {
+  readyListeners.add(listener);
+  return () => {
+    readyListeners.delete(listener);
+  };
+}
+
+/** 按需动态加载 pinyin-pro，加载完成后缓存并通知订阅视图刷新 */
+export function preloadPinyin() {
+  if (pinyinMatchFn && pinyinFn) return Promise.resolve(pinyinMatchFn);
+  if (pinyinLoadPromise) return pinyinLoadPromise;
+
+  pinyinLoadPromise = import('pinyin-pro')
+    .then((mod) => {
+      pinyinMatchFn = mod.match;
+      pinyinFn = mod.pinyin;
+      for (const listener of readyListeners) {
+        try {
+          listener();
+        } catch {
+          /* ignore listener errors */
+        }
+      }
+      return pinyinMatchFn;
+    })
+    .catch(() => {
+      pinyinLoadPromise = null;
+      return null;
+    });
+
+  return pinyinLoadPromise;
+}
 
 /** Characters that pinyin-pro can convert to pinyin syllables (CJK ideographs + 〇). */
 const CJK_RE = /[\u3007\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]|[\ud840-\ud87f][\udc00-\udfff]/;
@@ -12,7 +54,7 @@ const charPinyinCache = new Map();
 function getCharSyllables(ch) {
   let cached = charPinyinCache.get(ch);
   if (cached !== undefined) return cached;
-  const syllables = pinyin(ch, {
+  const syllables = pinyinFn(ch, {
     type: 'array',
     toneType: 'none',
     multiple: true,
@@ -93,6 +135,9 @@ function buildTextSearchField(rawText) {
     return { text, lower, hasCjk: false, chars: null, syllables: null };
   }
   const chars = Array.from(lower);
+  if (!pinyinFn) {
+    return { text, lower, hasCjk: true, chars, syllables: null };
+  }
   const syllables = new Array(chars.length);
   for (let i = 0; i < chars.length; i++) {
     const ch = chars[i];
@@ -106,15 +151,29 @@ function matchCjkField(field, prepared) {
   const qLen = q.length;
   if (!qLen) return true;
 
+  if (!pinyinMatchFn || !pinyinFn) {
+    preloadPinyin();
+    return false;
+  }
+
   if (qLen > MAX_BITMASK_QUERY_LENGTH || prepared.hasSurrogate) {
     try {
-      return pinyinMatch(field.text, prepared.raw) != null;
+      return pinyinMatchFn(field.text, prepared.raw) != null;
     } catch {
       return false;
     }
   }
 
-  const { chars, syllables } = field;
+  const { chars } = field;
+  let { syllables } = field;
+  if (!syllables) {
+    syllables = new Array(chars.length);
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      syllables[i] = CJK_RE.test(ch) ? getCharSyllables(ch) : null;
+    }
+    field.syllables = syllables;
+  }
   let mask = 1; // bit k indicates q[0..k) has been matched
 
   for (let i = 0; i < chars.length; i++) {
@@ -221,6 +280,7 @@ export function indexedShortcutMatchesQuery(entry, queryOrPrepared) {
 /**
  * 文本是否命中搜索词：原文包含、全拼、拼音首字母（pinyin-pro）。
  * 例：「知乎」可匹配 zhihu / zh / 知；「哔哩哔哩」可匹配 blbl / bili。
+ * 保持同步调用；若拼音模块尚未加载，会在后台触发加载并在就绪后通知视图重算。
  */
 export function textMatchesQuery(text, query) {
   const prepared = prepareSearchQuery(query);
@@ -235,8 +295,13 @@ export function textMatchesQuery(text, query) {
     return isSubsequence(lower, prepared.noSpace, prepared.hasSurrogate);
   }
 
+  if (!pinyinMatchFn) {
+    preloadPinyin();
+    return false;
+  }
+
   try {
-    return pinyinMatch(t, prepared.raw) != null;
+    return pinyinMatchFn(t, prepared.raw) != null;
   } catch {
     return false;
   }

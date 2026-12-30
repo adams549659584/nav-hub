@@ -1,18 +1,19 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import Sidebar from './components/Sidebar';
 import SearchBar from './components/SearchBar';
 import Dashboard from './components/Dashboard';
-import SettingsModal from './components/SettingsModal';
-import EditShortcutModal from './components/EditShortcutModal';
-import AddCategoryModal from './components/AddCategoryModal';
 import CalendarWidget from './components/Widgets/CalendarWidget';
 import QuoteFooter from './components/QuoteFooter';
-import LoginModal from './components/LoginModal';
-import ConfirmModal from './components/ConfirmModal';
-import CommandPalette from './components/CommandPalette';
-import IframeViewer from './components/IframeViewer';
 import IframeSessionDock from './components/IframeSessionDock';
-import * as Icons from 'lucide-react';
+import { Check, Edit3, LogOut, Menu, Settings } from 'lucide-react';
+
+const SettingsModal = lazy(() => import('./components/SettingsModal'));
+const EditShortcutModal = lazy(() => import('./components/EditShortcutModal'));
+const AddCategoryModal = lazy(() => import('./components/AddCategoryModal'));
+const LoginModal = lazy(() => import('./components/LoginModal'));
+const ConfirmModal = lazy(() => import('./components/ConfirmModal'));
+const CommandPalette = lazy(() => import('./components/CommandPalette'));
+const IframeViewer = lazy(() => import('./components/IframeViewer'));
 
 import {
   DEFAULT_CATEGORIES,
@@ -31,7 +32,9 @@ import { findCommonCategoryId, nextCategoryCode, nextNumericId } from './utils/i
 import {
   buildShortcutSearchIndex,
   indexedShortcutMatchesQuery,
+  isPinyinReady,
   prepareSearchQuery,
+  subscribePinyinReady,
 } from './utils/matchText';
 import {
   getCategoryIds,
@@ -83,6 +86,16 @@ export default function App() {
   const [activeIframeKey, setActiveIframeKey] = useState(null);
   /** 已完成加载的壁纸 key；与当前 key 不同则显示 loading */
   const [wallpaperLoadedKey, setWallpaperLoadedKey] = useState('');
+  /** 拼音搜索模块就绪后触发重算 */
+  const [pinyinReady, setPinyinReady] = useState(isPinyinReady);
+
+  useEffect(() => {
+    if (isPinyinReady()) {
+      setPinyinReady(true);
+      return undefined;
+    }
+    return subscribePinyinReady(() => setPinyinReady(true));
+  }, []);
 
   const applyConfig = useCallback((cfg) => {
     if (cfg.categories?.length) {
@@ -601,10 +614,10 @@ export default function App() {
     skipPersist.current = true;
   };
 
-  const shortcutSearchIndex = useMemo(
-    () => buildShortcutSearchIndex(shortcuts),
-    [shortcuts]
-  );
+  const shortcutSearchIndex = useMemo(() => {
+    void pinyinReady;
+    return buildShortcutSearchIndex(shortcuts);
+  }, [shortcuts, pinyinReady]);
 
   const filteredShortcuts = useMemo(() => {
     const prepared = prepareSearchQuery(searchQuery);
@@ -714,7 +727,7 @@ export default function App() {
               aria-label="打开导航菜单"
               title="菜单"
             >
-              <Icons.Menu size={18} />
+              <Menu size={18} />
             </button>
           </div>
           <div className="top-actions-right">
@@ -733,18 +746,18 @@ export default function App() {
                 >
                   {isEditing ? (
                     <>
-                      <Icons.Check size={14} aria-hidden="true" />
+                      <Check size={14} aria-hidden="true" />
                       <span className="btn-label">退出编辑</span>
                     </>
                   ) : (
                     <>
-                      <Icons.Edit3 size={14} aria-hidden="true" />
+                      <Edit3 size={14} aria-hidden="true" />
                       <span className="btn-label">编辑布局</span>
                     </>
                   )}
                 </button>
                 <button className="glass-btn edit-toggle-btn" onClick={handleLogout} type="button">
-                  <Icons.LogOut size={14} aria-hidden="true" />
+                  <LogOut size={14} aria-hidden="true" />
                   <span className="btn-label">退出</span>
                 </button>
               </>
@@ -756,7 +769,7 @@ export default function App() {
                 title="设置"
                 aria-label="设置"
               >
-                <Icons.Settings size={16} />
+                <Settings size={16} />
               </button>
             )}
           </div>
@@ -797,92 +810,110 @@ export default function App() {
         {settings.showQuote !== false && <QuoteFooter />}
       </main>
 
-      {isAdmin && (
-        <SettingsModal
-          isOpen={isSettingsOpen}
-          onClose={() => setIsSettingsOpen(false)}
-          settings={settings}
-          categories={categories}
-          shortcuts={shortcuts}
-          onUpdateSettings={setSettings}
-          onRestoreConfig={handleRestoreConfig}
-          onConfirmRestore={(opts) =>
-            setConfirmDialog({
-              title: opts.title,
-              message: opts.message,
-              confirmText: opts.confirmText || '还原',
-              onConfirm: opts.onConfirm,
-            })
-          }
-        />
+      {isAdmin && isSettingsOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal
+            isOpen={isSettingsOpen}
+            onClose={() => setIsSettingsOpen(false)}
+            settings={settings}
+            categories={categories}
+            shortcuts={shortcuts}
+            onUpdateSettings={setSettings}
+            onRestoreConfig={handleRestoreConfig}
+            onConfirmRestore={(opts) =>
+              setConfirmDialog({
+                title: opts.title,
+                message: opts.message,
+                confirmText: opts.confirmText || '还原',
+                onConfirm: opts.onConfirm,
+              })
+            }
+          />
+        </Suspense>
       )}
 
-      {isAdmin && (
-        <EditShortcutModal
-          isOpen={isEditShortcutOpen}
-          onClose={() => setIsEditShortcutOpen(false)}
-          onSave={handleSaveShortcut}
-          shortcutToEdit={shortcutToEdit}
-          categories={categories}
-          defaultCategoryIds={
-            !isAllCategory(activeCategoryId)
-              ? [Number(activeCategoryId)]
-              : findCommonCategoryId(categories) != null
-                ? [findCommonCategoryId(categories)]
-                : []
-          }
-        />
+      {isAdmin && isEditShortcutOpen && (
+        <Suspense fallback={null}>
+          <EditShortcutModal
+            isOpen={isEditShortcutOpen}
+            onClose={() => setIsEditShortcutOpen(false)}
+            onSave={handleSaveShortcut}
+            shortcutToEdit={shortcutToEdit}
+            categories={categories}
+            defaultCategoryIds={
+              !isAllCategory(activeCategoryId)
+                ? [Number(activeCategoryId)]
+                : findCommonCategoryId(categories) != null
+                  ? [findCommonCategoryId(categories)]
+                  : []
+            }
+          />
+        </Suspense>
       )}
 
-      {isAdmin && (
-        <AddCategoryModal
-          isOpen={isAddCategoryOpen}
-          onClose={() => {
-            setIsAddCategoryOpen(false);
-            setCategoryToEdit(null);
-          }}
-          onSave={handleSaveCategory}
-          editingCategory={categoryToEdit}
-        />
+      {isAdmin && isAddCategoryOpen && (
+        <Suspense fallback={null}>
+          <AddCategoryModal
+            isOpen={isAddCategoryOpen}
+            onClose={() => {
+              setIsAddCategoryOpen(false);
+              setCategoryToEdit(null);
+            }}
+            onSave={handleSaveCategory}
+            editingCategory={categoryToEdit}
+          />
+        </Suspense>
       )}
 
-      <LoginModal
-        isOpen={isLoginOpen}
-        onClose={() => setIsLoginOpen(false)}
-        onSuccess={async () => {
-          const me = await fetchAuthMe();
-          setIsAdmin(!!me.admin);
-        }}
-      />
+      {isLoginOpen && (
+        <Suspense fallback={null}>
+          <LoginModal
+            isOpen={isLoginOpen}
+            onClose={() => setIsLoginOpen(false)}
+            onSuccess={async () => {
+              const me = await fetchAuthMe();
+              setIsAdmin(!!me.admin);
+            }}
+          />
+        </Suspense>
+      )}
 
-      <ConfirmModal
-        isOpen={!!confirmDialog}
-        title={confirmDialog?.title}
-        message={confirmDialog?.message}
-        confirmText={confirmDialog?.confirmText}
-        danger
-        onConfirm={confirmDialog?.onConfirm}
-        onClose={() => setConfirmDialog(null)}
-      />
+      {confirmDialog && (
+        <Suspense fallback={null}>
+          <ConfirmModal
+            isOpen={!!confirmDialog}
+            title={confirmDialog?.title}
+            message={confirmDialog?.message}
+            confirmText={confirmDialog?.confirmText}
+            danger
+            onConfirm={confirmDialog?.onConfirm}
+            onClose={() => setConfirmDialog(null)}
+          />
+        </Suspense>
+      )}
 
-      {iframeSessions.map((session) => (
-        <IframeViewer
-          key={session.key}
-          sessionKey={session.key}
-          open={activeIframeKey === session.key}
-          keepAlive
-          url={session.url}
-          title={session.title}
-          initialDevice={session.device || 'desktop'}
-          onMinimize={minimizeIframe}
-          onClose={() => closeIframeSession(session.key)}
-          onDeviceChange={(device) => {
-            setIframeSessions((prev) =>
-              prev.map((s) => (s.key === session.key ? { ...s, device } : s))
-            );
-          }}
-        />
-      ))}
+      {iframeSessions.length > 0 && (
+        <Suspense fallback={null}>
+          {iframeSessions.map((session) => (
+            <IframeViewer
+              key={session.key}
+              sessionKey={session.key}
+              open={activeIframeKey === session.key}
+              keepAlive
+              url={session.url}
+              title={session.title}
+              initialDevice={session.device || 'desktop'}
+              onMinimize={minimizeIframe}
+              onClose={() => closeIframeSession(session.key)}
+              onDeviceChange={(device) => {
+                setIframeSessions((prev) =>
+                  prev.map((s) => (s.key === session.key ? { ...s, device } : s))
+                );
+              }}
+            />
+          ))}
+        </Suspense>
+      )}
 
       <IframeSessionDock
         sessions={iframeSessions.filter((s) => s.key !== activeIframeKey)}
@@ -890,51 +921,55 @@ export default function App() {
         onClose={closeIframeSession}
       />
 
-      <CommandPalette
-        open={isCommandOpen}
-        onClose={() => setIsCommandOpen(false)}
-        shortcuts={shortcuts}
-        shortcutIndex={shortcutSearchIndex}
-        categories={categories}
-        settings={settings}
-        isAdmin={isAdmin}
-        isEditing={isEditing}
-        onOpenShortcut={handleOpenShortcut}
-        onSearch={(engine, q) => {
-          if (!engine?.url || !q) return;
-          window.open(
-            `${engine.url}${encodeURIComponent(q)}`,
-            '_blank',
-            'noopener,noreferrer'
-          );
-        }}
-        onOpenUrl={(url) => {
-          if (!url) return;
-          const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
-          window.open(href, '_blank', 'noopener,noreferrer');
-        }}
-        onGotoCategory={(id) => setActiveCategoryId(id)}
-        onOpenSettings={() => {
-          if (isAdmin) setIsSettingsOpen(true);
-          else setIsLoginOpen(true);
-        }}
-        onToggleEdit={() => {
-          if (isAdmin) setIsEditing((v) => !v);
-        }}
-        onAddShortcut={() => {
-          if (isAdmin) handleAddShortcutClick();
-        }}
-        onAddCategory={() => {
-          if (isAdmin) {
-            setCategoryToEdit(null);
-            setIsAddCategoryOpen(true);
-          }
-        }}
-        onLogin={() => setIsLoginOpen(true)}
-        onLogout={() => {
-          if (isAdmin) handleLogout();
-        }}
-      />
+      {isCommandOpen && (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={isCommandOpen}
+            onClose={() => setIsCommandOpen(false)}
+            shortcuts={shortcuts}
+            shortcutIndex={shortcutSearchIndex}
+            categories={categories}
+            settings={settings}
+            isAdmin={isAdmin}
+            isEditing={isEditing}
+            onOpenShortcut={handleOpenShortcut}
+            onSearch={(engine, q) => {
+              if (!engine?.url || !q) return;
+              window.open(
+                `${engine.url}${encodeURIComponent(q)}`,
+                '_blank',
+                'noopener,noreferrer'
+              );
+            }}
+            onOpenUrl={(url) => {
+              if (!url) return;
+              const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+              window.open(href, '_blank', 'noopener,noreferrer');
+            }}
+            onGotoCategory={(id) => setActiveCategoryId(id)}
+            onOpenSettings={() => {
+              if (isAdmin) setIsSettingsOpen(true);
+              else setIsLoginOpen(true);
+            }}
+            onToggleEdit={() => {
+              if (isAdmin) setIsEditing((v) => !v);
+            }}
+            onAddShortcut={() => {
+              if (isAdmin) handleAddShortcutClick();
+            }}
+            onAddCategory={() => {
+              if (isAdmin) {
+                setCategoryToEdit(null);
+                setIsAddCategoryOpen(true);
+              }
+            }}
+            onLogin={() => setIsLoginOpen(true)}
+            onLogout={() => {
+              if (isAdmin) handleLogout();
+            }}
+          />
+        </Suspense>
+      )}
 
       <style>{`
         .top-actions-bar {

@@ -1,10 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import * as Icons from 'lucide-react';
-import { resolveCategoryIcons } from '../utils/categoryIcons';
+import { Grid, Search, X } from 'lucide-react';
+import {
+  CATEGORY_ICONS,
+  CATEGORY_ICON_MAP,
+  getCategoryIcon,
+} from '../utils/categoryIcons';
 import useBackdropClose from '../hooks/useBackdropClose';
 import { FormField } from './ui';
 
-const AVAILABLE_ICONS = resolveCategoryIcons(Icons);
+const AVAILABLE_ICONS = CATEGORY_ICONS;
 
 export default function AddCategoryModal({
   isOpen,
@@ -36,14 +40,14 @@ export default function AddCategoryModal({
       list = list.filter((n) => n.toLowerCase().includes(q));
     }
     // 编辑时若当前图标不在预设里，仍展示可选
-    if (selectedIcon && !list.includes(selectedIcon) && Icons[selectedIcon]) {
+    if (selectedIcon && !list.includes(selectedIcon) && CATEGORY_ICON_MAP[selectedIcon]) {
       list = [selectedIcon, ...list];
     }
     return list;
   }, [iconQuery, selectedIcon]);
 
   const renderIcon = (iconName, size = 18) => {
-    const IconComponent = Icons[iconName] || Icons.Grid;
+    const IconComponent = getCategoryIcon(iconName, Grid);
     return <IconComponent size={size} />;
   };
 
@@ -69,7 +73,7 @@ export default function AddCategoryModal({
         <div className="modal-header">
           <h3>{editingCategory ? '编辑导航分类' : '新建导航分类'}</h3>
           <button className="modal-close-btn" onClick={onClose} title="关闭" type="button">
-            <Icons.X size={18} />
+            <X size={18} />
           </button>
         </div>
 
@@ -79,7 +83,7 @@ export default function AddCategoryModal({
             <FormField label="搜索图标" srOnlyLabel>
               {({ id }) => (
                 <div className="icon-search-row">
-                  <Icons.Search size={14} className="icon-search-glyph" aria-hidden="true" />
+                  <Search size={14} className="icon-search-glyph" aria-hidden="true" />
                   <input
                     id={id}
                     type="search"
