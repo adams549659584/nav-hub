@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import * as Icons from 'lucide-react';
 import { fetchWallpaperSources, fetchWallpapers } from '../utils/api';
+import useBackdropClose from '../hooks/useBackdropClose';
 
 const SOURCE_META = {
   solid: { desc: '纯色背景', icon: 'Palette' },
@@ -171,6 +172,11 @@ export default function WallpaperLibrary({
     return () => observer.disconnect();
   }, [isOpen, source, isMobileViewport, mobileNavMode, items.length, hasMore, load]);
 
+  const backdropProps = useBackdropClose(onClose, {
+    stopPropagation: true,
+    shouldIgnore: () => Date.now() < ignoreOverlayCloseUntilRef.current,
+  });
+
   if (!isOpen) return null;
 
   const activeSourceMeta = sources.find((s) => s.id === source) || sources[0];
@@ -224,15 +230,7 @@ export default function WallpaperLibrary({
 
   return createPortal(
     <>
-    <div
-      className="wp-lib-overlay"
-      onClick={(e) => {
-        e.stopPropagation();
-        if (Date.now() < ignoreOverlayCloseUntilRef.current) return;
-        onClose?.();
-      }}
-      onMouseDown={(e) => e.stopPropagation()}
-    >
+    <div className="wp-lib-overlay" {...backdropProps}>
       <div className="wp-lib-dialog glass-card" onClick={(e) => e.stopPropagation()}>
         <div className="wp-lib-header">
           <div className="wp-lib-header-left">
