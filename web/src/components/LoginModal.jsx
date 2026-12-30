@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import * as Icons from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 import { login } from '../utils/api';
 import PasswordInput from './PasswordInput';
 import ModalDialog from './ModalDialog';
@@ -39,11 +39,11 @@ export default function LoginModal({ isOpen, onClose, onSuccess }) {
         <>
           <div className="modal-header login-modal-header">
             <div className="login-header-left">
-              <Icons.Lock size={18} className="login-header-icon" />
+              <Lock size={18} className="login-header-icon" />
               <h3 id={titleId}>管理员登录</h3>
             </div>
             <button type="button" className="modal-close-btn" onClick={onClose} title="关闭" aria-label="关闭">
-              <Icons.X size={20} />
+              <X size={20} />
             </button>
           </div>
 

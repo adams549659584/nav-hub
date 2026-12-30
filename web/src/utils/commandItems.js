@@ -1,5 +1,10 @@
 import { SEARCH_ENGINES } from './defaultData';
-import { shortcutMatchesQuery, textMatchesQuery } from './matchText';
+import {
+  indexedShortcutMatchesQuery,
+  prepareSearchQuery,
+  shortcutMatchesQuery,
+  textMatchesQuery,
+} from './matchText';
 import { ALL_CATEGORY_ID } from './categories';
 
 /** 是否像可直接打开的 URL / 域名 */
@@ -30,6 +35,7 @@ export function normalizeOpenUrl(raw) {
 export function buildCommandSections({
   query = '',
   shortcuts = [],
+  shortcutIndex = null,
   categories = [],
   settings = {},
   isAdmin = false,
@@ -48,8 +54,22 @@ export function buildCommandSections({
   let navList;
   if (!q) {
     navList = shortcuts.slice(0, 8);
+  } else if (Array.isArray(shortcutIndex)) {
+    const prepared = prepareSearchQuery(q);
+    navList = [];
+    for (let i = 0; i < shortcutIndex.length && navList.length < 12; i++) {
+      const entry = shortcutIndex[i];
+      if (indexedShortcutMatchesQuery(entry, prepared)) {
+        navList.push(entry.shortcut);
+      }
+    }
   } else {
-    navList = shortcuts.filter((s) => shortcutMatchesQuery(s, q)).slice(0, 12);
+    navList = [];
+    for (let i = 0; i < shortcuts.length && navList.length < 12; i++) {
+      if (shortcutMatchesQuery(shortcuts[i], q)) {
+        navList.push(shortcuts[i]);
+      }
+    }
   }
   if (navList.length) {
     sections.push({

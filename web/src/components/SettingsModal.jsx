@@ -1,6 +1,22 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import * as Icons from 'lucide-react';
+import {
+  ChevronRight,
+  Database,
+  Download,
+  Image,
+  Images,
+  KeyRound,
+  LayoutGrid,
+  Maximize2,
+  Play,
+  Settings,
+  Sparkles,
+  ToggleLeft,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { DEFAULT_SETTINGS, SEARCH_ENGINES } from '../utils/defaultData';
 import WallpaperLibrary from './WallpaperLibrary';
 import ModalDialog from './ModalDialog';
@@ -23,12 +39,12 @@ import SearchEngineIcon from './SearchEngineIcon';
 
 
 const SETTINGS_TABS = [
-  { id: 'wallpaper', label: '壁纸设置', desc: '壁纸库、模糊与亮度', icon: 'Image' },
-  { id: 'site', label: '站点品牌', desc: '标题、描述与 Logo', icon: 'Sparkles' },
-  { id: 'layout', label: '布局样式', desc: '网格、图标与搜索引擎', icon: 'LayoutGrid' },
-  { id: 'widgets', label: '功能开关', desc: '日历、一言与联想', icon: 'ToggleLeft' },
-  { id: 'data', label: '数据', desc: '备份、还原与清空', icon: 'Database' },
-  { id: 'account', label: '账号', desc: '修改管理员密码', icon: 'KeyRound' },
+  { id: 'wallpaper', label: '壁纸设置', desc: '壁纸库、模糊与亮度', icon: Image },
+  { id: 'site', label: '站点品牌', desc: '标题、描述与 Logo', icon: Sparkles },
+  { id: 'layout', label: '布局样式', desc: '网格、图标与搜索引擎', icon: LayoutGrid },
+  { id: 'widgets', label: '功能开关', desc: '日历、一言与联想', icon: ToggleLeft },
+  { id: 'data', label: '数据', desc: '备份、还原与清空', icon: Database },
+  { id: 'account', label: '账号', desc: '修改管理员密码', icon: KeyRound },
 ];
 
 export default function SettingsModal({
@@ -258,13 +274,9 @@ export default function SettingsModal({
       onClose={onClose}
       overlayClassName="drawer-overlay"
       contentClassName="drawer-content glass-card"
-      onOverlayClick={(e) => {
-        if (e.target !== e.currentTarget) return;
-        // 壁纸库/全屏预览打开时，忽略遮罩点击，避免误关整个设置
-        if (wpLibOpen || wpPreviewOpen) return;
-        if (Date.now() < ignoreSettingsNavUntilRef.current) return;
-        onClose();
-      }}
+      shouldIgnoreOverlayClick={() =>
+        wpLibOpen || wpPreviewOpen || Date.now() < ignoreSettingsNavUntilRef.current
+      }
     >
       {({ titleId }) => (
         <>
@@ -274,14 +286,14 @@ export default function SettingsModal({
             {isMobileViewport && mobileNavMode === 'detail' ? (
               <>
                 {(() => {
-                  const TabIcon = Icons[activeTabMeta.icon] || Icons.Settings;
+                  const TabIcon = activeTabMeta.icon || Settings;
                   return <TabIcon size={18} className="header-leading-icon" />;
                 })()}
                 <h2 id={titleId} className="header-title-text">{activeTabMeta.label}</h2>
               </>
             ) : (
               <>
-                <Icons.Settings size={18} className="header-leading-icon" />
+                <Settings size={18} className="header-leading-icon" />
                 <h2 id={titleId} className="header-title-text">全局设置</h2>
               </>
             )}
@@ -301,7 +313,7 @@ export default function SettingsModal({
               title={isMobileViewport && mobileNavMode === 'detail' ? '返回' : '关闭'}
               aria-label={isMobileViewport && mobileNavMode === 'detail' ? '返回设置列表' : '关闭'}
             >
-              <Icons.X size={20} />
+              <X size={20} />
             </button>
           </div>
         </div>
@@ -317,7 +329,7 @@ export default function SettingsModal({
             <div className={`drawer-tabs${isMobileViewport ? ' is-mobile-menu-list' : ''}`}>
               {isMobileViewport ? (
                 SETTINGS_TABS.map((tab) => {
-                  const TabIcon = Icons[tab.icon] || Icons.Settings;
+                  const TabIcon = tab.icon || Settings;
                   return (
                     <button
                       key={tab.id}
@@ -332,13 +344,13 @@ export default function SettingsModal({
                         <span className="settings-menu-label">{tab.label}</span>
                         <span className="settings-menu-desc">{tab.desc}</span>
                       </span>
-                      <Icons.ChevronRight size={16} className="settings-menu-chevron" />
+                      <ChevronRight size={16} className="settings-menu-chevron" />
                     </button>
                   );
                 })
               ) : (
                 SETTINGS_TABS.map((tab) => {
-                  const TabIcon = Icons[tab.icon] || Icons.Settings;
+                  const TabIcon = tab.icon || Settings;
                   return (
                     <button
                       key={tab.id}
@@ -376,7 +388,7 @@ export default function SettingsModal({
                   >
                     {wp.type === 'video' && (
                       <span className="wp-current-video">
-                        <Icons.Play size={14} /> 动态
+                        <Play size={14} /> 动态
                       </span>
                     )}
                     {/* 与壁纸库瓦片一致：右下角全屏预览按钮 */}
@@ -389,7 +401,7 @@ export default function SettingsModal({
                           aria-label="全屏预览"
                           onClick={() => setWpPreviewOpen(true)}
                         >
-                          <Icons.Maximize2 size={13} />
+                          <Maximize2 size={13} />
                         </button>
                       )}
                   </div>
@@ -415,7 +427,7 @@ export default function SettingsModal({
                         }}
                         onMouseDown={(e) => e.stopPropagation()}
                       >
-                        <Icons.Images size={14} />
+                        <Images size={14} />
                         更换壁纸
                       </button>
                       {wp.src && wp.type !== 'color' && !(wp.src || '').startsWith('data:') && (
@@ -424,7 +436,7 @@ export default function SettingsModal({
                           className="glass-btn"
                           onClick={() => downloadWallpaperFile(wp.src, wp.title || 'wallpaper')}
                         >
-                          <Icons.Download size={14} />
+                          <Download size={14} />
                           下载
                         </button>
                       )}
@@ -742,7 +754,7 @@ export default function SettingsModal({
                     onClick={handleExportBackup}
                     disabled={backupBusy}
                   >
-                    <Icons.Download size={14} />
+                    <Download size={14} />
                     导出备份
                   </button>
                   <button
@@ -751,7 +763,7 @@ export default function SettingsModal({
                     onClick={() => backupInputRef.current?.click()}
                     disabled={backupBusy}
                   >
-                    <Icons.Upload size={14} />
+                    <Upload size={14} />
                     {backupBusy ? '处理中…' : '从备份还原'}
                   </button>
                   <input
@@ -773,7 +785,7 @@ export default function SettingsModal({
                     onClick={handleClearData}
                     disabled={backupBusy}
                   >
-                    <Icons.Trash2 size={14} />
+                    <Trash2 size={14} />
                     {backupBusy ? '处理中…' : '清空全部数据'}
                   </button>
                 </div>
@@ -1747,7 +1759,7 @@ export default function SettingsModal({
               }}
               aria-label="关闭预览"
             >
-              <Icons.X size={20} />
+              <X size={20} />
             </button>
             <div
               className="wp-fullscreen-stage"

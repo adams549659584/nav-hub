@@ -1,12 +1,14 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -58,13 +60,15 @@ func New(opts Options) (http.Handler, error) {
 	}
 
 	sessions := auth.NewManager(opts.SessionSecret)
+	publicConfigCache := newConfigCache()
 
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, middleware.RealIP, middleware.Logger, middleware.Recoverer)
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins:   []string{"*"},
 		AllowedMethods:   []string{"GET", "POST", "PUT", "OPTIONS"},
-		AllowedHeaders:   []string{"Accept", "Content-Type"},
+		AllowedHeaders:   []string{"Accept", "Content-Type", "If-None-Match"},
+		ExposedHeaders:   []string{"ETag"},
 		AllowCredentials: true,
 		MaxAge:           300,
 	}))
@@ -76,12 +80,31 @@ func New(opts Options) (http.Handler, error) {
 		})
 
 		api.Get("/public/config", func(w http.ResponseWriter, req *http.Request) {
-			cfg, err := db.LoadConfig(req.Context())
+			snap, err := publicConfigCache.Get(req.Context(), db.LoadConfig)
 			if err != nil {
 				jsonError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
-			jsonOK(w, cfg)
+			w.Header().Set("ETag", snap.etag)
+			w.Header().Set("Cache-Control", "no-cache")
+			appendVary(w.Header(), "Accept-Encoding")
+
+			if ifNoneMatchMatches(req.Header.Values("If-None-Match"), snap.etag) {
+				w.WriteHeader(http.StatusNotModified)
+				return
+			}
+
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			if acceptsGzip(req.Header.Values("Accept-Encoding")) {
+				w.Header().Set("Content-Encoding", "gzip")
+				w.Header().Set("Content-Length", strconv.Itoa(len(snap.gzip)))
+				w.WriteHeader(http.StatusOK)
+				_, _ = w.Write(snap.gzip)
+				return
+			}
+			w.Header().Set("Content-Length", strconv.Itoa(len(snap.raw)))
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(snap.raw)
 		})
 
 		wallpaper.Register(api)
@@ -161,13 +184,18 @@ func New(opts Options) (http.Handler, error) {
 				jsonError(w, http.StatusBadRequest, "invalid config json")
 				return
 			}
-			if cfg.Settings == nil {
-				cfg.Settings = map[string]any{}
+			trimmedSettings := bytes.TrimSpace(cfg.Settings)
+			if len(trimmedSettings) == 0 || bytes.Equal(trimmedSettings, []byte("null")) {
+				cfg.Settings = json.RawMessage("{}")
+			} else if trimmedSettings[0] != '{' {
+				jsonError(w, http.StatusBadRequest, "invalid config json")
+				return
 			}
 			if err := db.SaveConfig(req.Context(), &cfg); err != nil {
 				jsonError(w, http.StatusInternalServerError, err.Error())
 				return
 			}
+			publicConfigCache.Invalidate()
 			jsonOK(w, map[string]bool{"ok": true})
 		})
 	})

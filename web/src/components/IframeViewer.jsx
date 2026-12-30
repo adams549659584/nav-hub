@@ -1,13 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import * as Icons from 'lucide-react';
+import {
+  CircleHelp,
+  ExternalLink,
+  Minus,
+  Monitor,
+  ShieldOff,
+  Smartphone,
+  X,
+} from 'lucide-react';
 import QuickTooltip from './QuickTooltip';
 import useDialogFocusTrap from '../hooks/useDialogFocusTrap';
 
 /** 悬浮窗尺寸：手机 / 小屏 PC（常见 1366×768） */
 const DEVICES = [
-  { id: 'mobile', label: '手机', width: 375, height: 720, icon: 'Smartphone' },
-  { id: 'desktop', label: '电脑', width: 1366, height: 768, icon: 'Monitor' },
+  { id: 'mobile', label: '手机', width: 375, height: 720, icon: Smartphone },
+  { id: 'desktop', label: '电脑', width: 1366, height: 768, icon: Monitor },
 ];
 
 /**
@@ -125,7 +133,7 @@ export default function IframeViewer({
             )}
             {open && showEmbedHint && (
               <div className="iframe-embed-hint">
-                <Icons.ShieldOff size={22} strokeWidth={1.6} />
+                <ShieldOff size={22} strokeWidth={1.6} />
                 <p className="iframe-embed-hint-title">此站点可能禁止嵌入</p>
                 <p className="iframe-embed-hint-desc">
                   若预览为空白或报错，多半是对方安全策略拦截。可新标签打开，或在编辑中改为「新标签页」。
@@ -137,7 +145,7 @@ export default function IframeViewer({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <Icons.ExternalLink size={14} />
+                    <ExternalLink size={14} />
                     新标签打开
                   </a>
                   <button
@@ -179,7 +187,7 @@ export default function IframeViewer({
           >
             <div className="iframe-viewer-devices" role="group" aria-label="视口模式">
               {DEVICES.map((d) => {
-                const Icon = Icons[d.icon] || Icons.Monitor;
+                const Icon = d.icon || Monitor;
                 return (
                   <QuickTooltip key={d.id} content={d.label} side="right">
                     <button
@@ -205,7 +213,7 @@ export default function IframeViewer({
                 rel="noopener noreferrer"
                 aria-label="新标签打开"
               >
-                <Icons.ExternalLink size={15} />
+                <ExternalLink size={15} />
               </a>
             </QuickTooltip>
             <QuickTooltip content="预览空白？" side="right">
@@ -218,7 +226,7 @@ export default function IframeViewer({
                 }}
                 aria-label="预览空白帮助"
               >
-                <Icons.CircleHelp size={15} />
+                <CircleHelp size={15} />
               </button>
             </QuickTooltip>
             {onMinimize && (
@@ -229,7 +237,7 @@ export default function IframeViewer({
                   onClick={onMinimize}
                   aria-label="最小化"
                 >
-                  <Icons.Minus size={16} />
+                  <Minus size={16} />
                 </button>
               </QuickTooltip>
             )}
@@ -241,7 +249,7 @@ export default function IframeViewer({
                 onClick={onClose}
                 aria-label="关闭"
               >
-                <Icons.X size={16} />
+                <X size={16} />
               </button>
             </QuickTooltip>
           </div>

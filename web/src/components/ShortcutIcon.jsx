@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import * as Icons from 'lucide-react';
+import { Edit3, Link, Trash2, X } from 'lucide-react';
 
 function tileTextColor(bgColor) {
   if (!bgColor) return '#fff';
@@ -182,7 +182,7 @@ export default function ShortcutIcon({
           ) : shortcut.letter ? (
             <span className="shortcut-letter">{shortcut.letter}</span>
           ) : (
-            <Icons.Link size={24} />
+            <Link size={24} />
           )}
         </div>
         <span className="shortcut-name">{displayName}</span>
@@ -196,7 +196,7 @@ export default function ShortcutIcon({
           type="button"
           title="删除"
         >
-          <Icons.X size={10} strokeWidth={3} />
+          <X size={10} strokeWidth={3} />
         </button>
       )}
 
@@ -209,7 +209,7 @@ export default function ShortcutIcon({
           onClick={(e) => e.stopPropagation()}
         >
           <button type="button" className="context-menu-item" onClick={handleEditClickMenu}>
-            <Icons.Edit3 size={12} style={{ opacity: 0.8 }} />
+            <Edit3 size={12} style={{ opacity: 0.8 }} />
             <span>编辑网址</span>
           </button>
           <button
@@ -217,7 +217,7 @@ export default function ShortcutIcon({
             className="context-menu-item delete-item"
             onClick={handleDeleteClick}
           >
-            <Icons.Trash2 size={12} />
+            <Trash2 size={12} />
             <span>删除链接</span>
           </button>
         </div>
