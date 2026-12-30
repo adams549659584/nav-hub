@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, HelpCircle, X } from 'lucide-react';
+import useBackdropClose from '../hooks/useBackdropClose';
 
 /**
  * 统一风格的确认弹窗（删除等危险操作）
@@ -14,10 +15,12 @@ export default function ConfirmModal({
   onConfirm,
   onClose,
 }) {
+  const backdropProps = useBackdropClose(onClose);
+
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onClose} style={{ zIndex: 120 }}>
+    <div className="modal-overlay" {...backdropProps} style={{ zIndex: 120 }}>
       <div
         className="modal-content glass-card confirm-modal"
         onClick={(e) => e.stopPropagation()}

@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { login } from '../utils/api';
 import PasswordInput from './PasswordInput';
+import useBackdropClose from '../hooks/useBackdropClose';
 
 export default function LoginModal({ isOpen, onClose, onSuccess }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const backdropProps = useBackdropClose(onClose);
 
   if (!isOpen) return null;
 
@@ -28,7 +31,7 @@ export default function LoginModal({ isOpen, onClose, onSuccess }) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" {...backdropProps}>
       <div
         className="modal-content glass-card login-modal-content"
         onClick={(e) => e.stopPropagation()}

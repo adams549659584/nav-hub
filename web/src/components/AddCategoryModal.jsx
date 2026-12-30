@@ -5,6 +5,7 @@ import {
   CATEGORY_ICON_MAP,
   getCategoryIcon,
 } from '../utils/categoryIcons';
+import useBackdropClose from '../hooks/useBackdropClose';
 
 const AVAILABLE_ICONS = CATEGORY_ICONS;
 
@@ -57,10 +58,12 @@ export default function AddCategoryModal({
     }
   };
 
+  const backdropProps = useBackdropClose(onClose);
+
   if (!isOpen) return null;
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div className="modal-overlay" {...backdropProps}>
       <div
         className="modal-content glass-card animate-fade"
         onClick={(e) => e.stopPropagation()}

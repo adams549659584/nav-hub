@@ -33,6 +33,7 @@ import {
 } from '../utils/backup';
 import PasswordInput from './PasswordInput';
 import SearchEngineIcon from './SearchEngineIcon';
+import useBackdropClose from '../hooks/useBackdropClose';
 
 
 const SETTINGS_TABS = [
@@ -134,6 +135,12 @@ export default function SettingsModal({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [wpPreviewOpen]);
+
+  // 壁纸库/全屏预览打开或刚关闭时，忽略遮罩点击，避免误关整个设置或移动端点穿
+  const backdropProps = useBackdropClose(onClose, {
+    shouldIgnore: () =>
+      wpLibOpen || wpPreviewOpen || Date.now() < ignoreSettingsNavUntilRef.current,
+  });
 
   if (!isOpen) return null;
 
@@ -267,15 +274,7 @@ export default function SettingsModal({
   };
 
   return (
-    <div
-      className="drawer-overlay"
-      onClick={() => {
-        // 壁纸库/全屏预览打开时，忽略遮罩点击，避免误关整个设置
-        if (wpLibOpen || wpPreviewOpen) return;
-        if (Date.now() < ignoreSettingsNavUntilRef.current) return;
-        onClose();
-      }}
-    >
+    <div className="drawer-overlay" {...backdropProps}>
       <div className="drawer-content glass-card" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
         <div className="drawer-header">
