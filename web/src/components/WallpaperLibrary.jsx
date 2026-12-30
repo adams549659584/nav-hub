@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import * as Icons from 'lucide-react';
 import { fetchWallpaperSources, fetchWallpapers } from '../utils/api';
 import useBackdropClose from '../hooks/useBackdropClose';
+import { FormField } from './ui';
 
 const SOURCE_META = {
   solid: { desc: '纯色背景', icon: 'Palette' },
@@ -321,12 +322,14 @@ export default function WallpaperLibrary({
                   load({ page: 1, q: query });
                 }}
               >
-                <input
-                  className="glass-input"
-                  placeholder="搜索 Wallhaven（英文关键词）"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                />
+                <FormField label="搜索 Wallhaven 壁纸" srOnlyLabel className="wp-lib-field">
+                  <input
+                    className="glass-input"
+                    placeholder="搜索 Wallhaven（英文关键词）"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </FormField>
                 <button type="submit" className="glass-btn">
                   搜索
                 </button>
@@ -337,12 +340,14 @@ export default function WallpaperLibrary({
               <div className="wp-lib-custom">
                 <p className="wp-lib-hint">粘贴图片 / 视频直链，或从本地选择文件（≤2MB）</p>
                 <form onSubmit={handleCustomSubmit} className="wp-lib-custom-form">
-                  <input
-                    className="glass-input"
-                    placeholder="https://..."
-                    value={customUrl}
-                    onChange={(e) => setCustomUrl(e.target.value)}
-                  />
+                  <FormField label="自定义壁纸 URL" srOnlyLabel className="wp-lib-field">
+                    <input
+                      className="glass-input"
+                      placeholder="https://..."
+                      value={customUrl}
+                      onChange={(e) => setCustomUrl(e.target.value)}
+                    />
+                  </FormField>
                   <button type="submit" className="glass-btn primary">
                     应用 URL
                   </button>
@@ -598,7 +603,12 @@ export default function WallpaperLibrary({
             display: flex;
             gap: 8px;
           }
-          .wp-lib-search .glass-input { flex: 1; }
+          .wp-lib-field {
+            flex: 1;
+            display: flex;
+            min-width: 0;
+          }
+          .wp-lib-search .glass-input { flex: 1; min-width: 0; }
           .wp-lib-hint {
             margin: 0;
             font-size: 12px;
